@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElem
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('sid:'+k));return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('sid:'+k,JSON.stringify(v))}catch(e){}}};
 const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 $('menu').innerHTML=I('<path d="M4 6h16M4 12h16M4 18h16"/>');$('find').innerHTML=I('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>'.replace(/\.500/g,'.5'));$('sideClose').innerHTML=$('qClose').innerHTML=I('<path d="M6 6l12 12M18 6L6 18"/>');
-let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,city:'ירושלים',sp:6},store.get('ui',{}));
+let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,rmoon:true,romer:true,city:'ירושלים',sp:6},store.get('ui',{}));
 let D=null,P=[],cur=-1; /* P: all prayers in one row, [name, sections, group, hidden] */
 let FAV=store.get('fav',[]);
 
@@ -13,18 +13,13 @@ const dark=matchMedia('(prefers-color-scheme: dark)');
 function look(){const r=document.documentElement;r.dataset.theme=U.theme==='auto'?(dark.matches?'dark':'light'):U.theme;r.style.setProperty('--fs',U.fs+'px');r.style.setProperty('--read',U.taam?'Noto':U.font==='David'?"'David L'":U.font);r.classList.toggle('na',U.na);r.classList.toggle('mil',U.mil&&!U.taam);document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue('--head').trim()}
 dark.addEventListener('change',look);look();
 const LET=/([\ue001\ue003\ue004]*)([\u05d0-\u05ea])([\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7]*)/g,NAME=/\ue010([^\ue011]*)\ue011/g;
-/* the stressed syllable gets a small line below its letter. milel is marked in the text; every other word of two syllables or more is milra, stressed at its end */
-const CLS=/([\ue001\ue003]*)([\u05d0-\u05ea])([\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7]*)/g,VOW=/[\u05b1-\u05bb\u05c7]/,CUT=/[\u05d0-\u05ea\u05b0-\u05c7](?:<[^>]+>)+$/;
-function milra(s){return s.replace(/(?:[\ue001\ue003]*[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7]*)+(?![־"״'׳])/g,(w,o)=>{if(w.includes('\ue003')||/^(?:<[^>]+>)+[\u05d0-\u05ea\ue001\ue003]/.test(s.slice(o+w.length,o+w.length+30))||CUT.test(s.slice(Math.max(0,o-40),o)))return w;
- const c=[...w.matchAll(CLS)];if(c.map(x=>x[2]).join('').endsWith('יהוה'))return w;const sh=i=>c[i][2]==='ו'&&c[i][3].includes('\u05bc')&&!VOW.test(c[i][3])&&!c[i][3].includes('\u05b0')&&(!i||!VOW.test(c[i-1][3])),nu=c.map((x,i)=>i).filter(i=>VOW.test(c[i][3])||sh(i));
- if(nu.length>1&&nu[nu.length-1]===c.length-1&&c[c.length-1][3].includes('\u05b7')&&/[חעה]/.test(c[c.length-1][2]))nu.pop();if(nu.length<2)return w;
- let i=nu[nu.length-1];if(c[i][2]==='ו'&&i&&(sh(i)||c[i][3].includes('\u05b9')&&!/[\u05b0-\u05bb\u05c7]/.test(c[i-1][3])))i--;const at=c[i].index;return w.slice(0,at)+'\ue004'+w.slice(at)})}
 /* one paragraph, as the reader chose to see it */
 function text(s,ta){s=s.replace(NAME,U.kav?'$1':'יְהֹוָה');ta=ta||U.taam;if(!ta)s=s.replace(/[\u0591-\u05af]/g,'').replace(/ ?\u05c0/g,'');if(U.font==='David'&&!ta)s=s.replace(/\u05bd/g,'');
  if(!U.kk)s=s.replace(/\u05c7/g,'\u05b8');
- if(!ta&&U.mil&&U.line)s=milra(s.replace(/\u05bd/g,''));
- return s.replace(LET,(a,k,l,m)=>{let c='';if(k.includes('\ue004'))c+=' mr ';if(U.line==='meteg'&&!ta&&U.mil&&/[\ue003\ue004]/.test(k))m+='\u05bd';if(k.includes('\ue001'))c+=' n';if(k.includes('\ue003'))c+=' s';if(l==='ו'&&m.includes('\u05bc')&&/[\u05b0-\u05bb\u05c7]/.test(m))c+=' v';return c?`<em class="${c.trim()}">${l+m}</em>`:l+m}).replace(/<q k="([^"]+)">/g,(a,k)=>`<span class="w ${act(k)?'on':'off'}">`).replace(/<\/q>/g,'</span>')}
-const plain=s=>s.replace(NAME,'יהוה').replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/[\u0591-\u05bd\u05bf\u05c1-\u05c7\ue001-\ue003]/g,'').replace(/[\u05be\u05c0\-–]/g,' ');
+/* U+E003 is a word stressed before its end, U+E004 a word stressed at its end that is easily read otherwise. only where the accents, the Tanakh or the printed siddur say so. the line is a real meteg, so the other metegs give way to it */
+ const line=!ta&&U.mil;if(line)s=s.replace(/\u05bd/g,'');
+ return s.replace(LET,(a,k,l,m)=>{let c='';if(line&&/[\ue003\ue004]/.test(k)){if(U.font==='David')c+=' s';else m+='\u05bd'}if(k.includes('\ue001'))c+=' n';if(l==='ו'&&m.includes('\u05bc')&&/[\u05b0-\u05bb\u05c7]/.test(m))c+=' v';return c?`<em class="${c.trim()}">${l+m}</em>`:l+m}).replace(/<q k="([^"]+)">/g,(a,k)=>`<span class="w ${act(k)?'on':'off'}">`).replace(/<\/q>/g,'</span>')}
+const plain=s=>s.replace(NAME,'יהוה').replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/[\u0591-\u05bd\u05bf\u05c1-\u05c7\ue001-\ue004]/g,'').replace(/[\u05be\u05c0\-–]/g,' ');
 
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/></svg>';
 /* ---------- the day: Hebrew date, seasons and the times of the sun. always by the clock of Israel ---------- */
@@ -53,7 +48,20 @@ function facts(n){const id=n+U.city;if(FC.has(id))return FC.get(id);const{d,m,y,
  f.horef=is(0,22,30)||m>0&&m<7||is(7,1,15);f.kayitz=!f.horef;f.matar=is(1,7,30)||m>1&&m<7||is(7,1,14);f.tal=!f.matar;FC.set(id,f);f.mz=f.motzash||!!heb&&ytim(n-1);return f}
 /* the blessing of the moon: from seven full days after the molad until the end of the night of the 15th; not on the nights of Shabbat and holidays, in Tishrei after Yom Kippur and in Av after the fast */
 const MOLAD=-2092590*DAY-6*36e5+5*36e5+204*1e4/3-(2*3600+20*60+56)*1e3,MONTH=(29*24+12)*36e5+793*1e4/3,moladOf=n=>{/* of the Hebrew month in which day n is */const d=heb(n).d;const t=(n-d+1)*DAY;return MOLAD+Math.round((t-MOLAD)/MONTH)*MONTH};
-function moon(n){for(let k=n;k<n+60;k++){const{d,m,w}=heb(k);if(d<7||d>15||w===6||ytim(k)||m===0&&d<11||m===11&&(d<10||d===10&&w===0))continue;const mo=moladOf(k),from=Math.max(mo+7*DAY,times(k-1).tzet);if(from<times(k-1).mid){let last=k;while(heb(last).d<15)last++;return{night:k,from,molad:mo,last}}}return null}
+const moonNight=k=>{const{d,m,w}=heb(k);if(d<7||d>15||w===6||ytim(k)||m===0&&d<11||m===11&&(d<10||d===10&&w===0))return 0;const from=Math.max(moladOf(k)+7*DAY,times(k-1).tzet);return from<times(k-1).mid?from:0};
+function moon(n){let k=n;while(heb(k).d>15||heb(k).d<7)k++;for(let j=0;j<40;j++){let a=k;while(heb(a).d>1)a--;let first=0,best=0,last=0;for(let i=a+5;i<a+16&&heb(i).d<16&&heb(i).m===heb(a).m;i++)if(moonNight(i)){first=first||i;last=i;if(!best&&heb(i).w===0)best=i}if(last>=n&&first)return{first,best:best||first,last,from:moonNight(first),at:moonNight(best||first)};k=a+36;while(heb(k).d<7||heb(k).d>15)k++}return null}
+/* ---------- reminders for the phone. the Android app takes this list and rings by itself, also with no internet ---------- */
+const OM=n=>{const w=n/7|0,d=n%7,W=['','שבוע אחד','שני שבועות','שלושה שבועות','ארבעה שבועות','חמישה שבועות','שישה שבועות','שבעה שבועות'],Q=['','יום אחד','שני ימים','שלושה ימים','ארבעה ימים','חמישה ימים','שישה ימים'];return w?W[w]+(d?' ו'+Q[d]:''):''};
+/* no ringing on Shabbat or a holiday: whatever falls then comes 25 minutes before the candles */
+function ringAt(t){let n=dayNo(t);const holy=k=>heb(k).w===6||ytim(k),inside=t<times(n).set?holy(n)&&n:holy(n+1)?n+1:holy(n)&&t<times(n).tzet+20*6e4?n:0;if(!inside)return t;let a=inside;while(holy(a-1))a--;return times(a-1).set-65*6e4}
+function reminders(from=NOW(),days=400){const o=[],n0=dayNo(from),holy=k=>heb(k).w===6||ytim(k),add=(t,id,a,b,go)=>{const at=ringAt(t);if(at>from)o.push({t:Math.round(at),id,a,b,go})},T=k=>holy(k-1)?times(k-1).set+40*6e4:times(k-1).tzet;/* the evening on which day k begins */
+ if(U.rmoon)for(let n=n0;n<n0+days;){const m=moon(n);if(!m)break;const sh=heb(m.best).w===0,bn=sh?'במוצאי שבת':'בליל יום '+WD[heb(m.best).w],h=clock.format(Math.max(m.at,T(m.best)));
+  if(m.first!==m.best)add(T(m.first),'m'+m.first,'מהלילה אפשר לברך ברכת הלבנה',`מהשעה ${clock.format(m.from)}. עדיף לברך ${bn}.`,'moon');
+  add(sh?times(m.best-2).set-65*6e4:T(m.best-1),'b'+m.best,sh?'במוצאי שבת: ברכת הלבנה':'מחר בלילה: ברכת הלבנה',`אפשר לברך מהשעה ${h}.`,'moon');
+  add(T(m.best),'d'+m.best,'הלילה: ברכת הלבנה',`אפשר לברך מהשעה ${h}.${m.last>m.best?' הזמן האחרון הוא ליל ט״ו בחודש.':' זה הלילה האחרון שאפשר.'}`,'moon');n=m.last+1}
+ if(U.romer)for(let n=n0;n<n0+days;n++){const f=facts(n+1);if(!f.omer)continue;const t=T(n+1),x=OM(f.omer);add(t,'o'+(n+1),ringAt(t)===t?'ספירת העומר':'ספירת העומר, הערב אחרי צאת הכוכבים',`הלילה סופרים ${f.omer===1?'יום אחד':f.omer===2?'שני ימים':f.omer+(f.omer<11?' ימים':' יום')} לעומר${x?', שהם '+x:''}.`,'omer')}
+ return o.sort((a,b)=>a.t-b.t)}
+const syncRing=()=>{if(window.Phone&&D)try{Phone.set(JSON.stringify(reminders()))}catch(e){console.error(e)}};
 const ytim=n=>{const{d,m}=heb(n);return m===0&&[2,10,15,22].includes(d)||m===7&&(d===15||d===21)||m===9&&d===6};
 let NOW=()=>Date.now();
 const hebNow=()=>{const t=NOW(),n=dayNo(t);return t<times(n).set?n:n+1};
@@ -71,7 +79,7 @@ const dayName=(n,night)=>{const f=facts(n);return(night?'ליל ':f.w===6?'':'י
 
 /* ---------- pages ---------- */
 function go(hash){if(location.hash==='#'+hash)route();else location.hash=hash}
-function route(){closeAll();$('toast').hidden=true;rollStop();$('main').classList.remove('all');const m=location.hash.match(/^#p(\d+)(?:-(\d+)-(\d+))?$/);if(m&&P[+m[1]]&&!P[+m[1]][1])torah(+m[1]);else if(m&&P[+m[1]])prayer(+m[1],m[2]===undefined?null:[+m[2],+m[3]]);else if(location.hash==='#zmanim')zmanim();else if(location.hash==='#tehilim')tehilim();else if(/^#parasha(-\d+)?$/.test(location.hash))parasha(location.hash.slice(9));else home()}
+function route(){const rg={'#r-moon':'ברכת הלבנה','#r-omer':'ספירת העומר'}[location.hash];if(rg){history.replaceState(null,'','#'+at(rg))}closeAll();$('toast').hidden=true;rollStop();$('main').classList.remove('all');const m=location.hash.match(/^#p(\d+)(?:-(\d+)-(\d+))?$/);if(m&&P[+m[1]]&&!P[+m[1]][1])torah(+m[1]);else if(m&&P[+m[1]])prayer(+m[1],m[2]===undefined?null:[+m[2],+m[3]]);else if(location.hash==='#zmanim')zmanim();else if(location.hash==='#tehilim')tehilim();else if(/^#parasha(-\d+)?$/.test(location.hash))parasha(location.hash.slice(9));else home()}
 function setBar(t){$('title').textContent=t;document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.dataset.p===String(cur)))}
 const GEM=n=>{const o=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],t=['','י','כ','ל'];const s=n===15?'טו':n===16?'טז':t[Math.floor(n/10)]+o[n%10];return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'};
 function hebDate(n){const{d,m,y,two}=heb(n),h=[400,300,200,100].reduce((a,v)=>{while(a[1]>=v){a[0]+={400:'ת',300:'ש',200:'ר',100:'ק'}[v];a[1]-=v}return a},['',y%1000]);
@@ -89,7 +97,7 @@ function home(){cur=-1;T=null;$('chips').hidden=true;$('roll').hidden=true;setBa
  h.append(link(s,'לפי השעה עכשיו',at(s),'now'));if(last&&last!==s&&P.some(p=>p[0]===last))h.append(link('להמשיך: '+last,'',at(last),'cont'));m.append(h);
  const q=el('div','quick'),nx=[['נץ החמה',z.rise],['סוף זמן קריאת שמע',t<z.shmaM?z.shmaM:z.shma],['סוף זמן תפילה',z.tef],['חצות היום',z.noon],['מנחה גדולה',z.gdola],['שקיעה',z.set],['צאת הכוכבים',z.tzet]].sort((a,b)=>a[1]-b[1]).find(a=>a[1]>t)||['נץ החמה מחר',times(n+1).rise];
  q.append(link(nx[0]+' '+clock.format(nx[1]),'כל זמני היום ב'+U.city,'zmanim'),link('תהילים להיום','לפי החודש או השבוע','tehilim'),link('שניים מקרא ואחד תרגום',weekName(hn),'parasha'));
- const add=(c,a,b,k)=>{if(c)q.append(link(a,b,at(k)))};const mn=moon(hn);if(mn&&mn.night-hn<2)add(1,'ברכת הלבנה',mn.night===hn?t>=mn.from-36e5?'אפשר לברך הלילה':'אפשר הלילה מ־'+clock.format(mn.from):'אפשר ממחר בלילה, מ־'+clock.format(mn.from),'ברכת הלבנה');add(f.omer,'ספירת העומר','היום '+f.omer+' לעומר','ספירת העומר');add(f.rc,'ראש חודש','הלל ומוסף','ראש חודש והלל');add(f.chanuka,'חנוכה','נר '+f.chanuka,'חנוכה');add(f.purim,'פורים','המגילה וסדר היום','פורים');add(f.fast&&!f.av9,'תענית היום','סליחות וקריאה','סליחות וקריאה לתענית');add(f.pesach||f.sukkot||f.shavuot||f.atzeret,'תפילות החג','','שלוש רגלים');m.append(q);
+ const add=(c,a,b,k)=>{if(c)q.append(link(a,b,at(k)))};const mn=moon(hn),mb=mn&&(heb(mn.best).w===0?'עדיף במוצאי שבת':'');if(mn&&mn.first-hn<2)add(1,'ברכת הלבנה',mn.first>hn?'אפשר ממחר בלילה, מ־'+clock.format(mn.from):mn.best>hn?'כבר אפשר, '+mb:mn.best===hn&&t<mn.at?'הלילה, מ־'+clock.format(mn.at):'אפשר עד ליל ט״ו','ברכת הלבנה');add(f.omer,'ספירת העומר','היום '+f.omer+' לעומר','ספירת העומר');add(f.rc,'ראש חודש','הלל ומוסף','ראש חודש והלל');add(f.chanuka,'חנוכה','נר '+f.chanuka,'חנוכה');add(f.purim,'פורים','המגילה וסדר היום','פורים');add(f.fast&&!f.av9,'תענית היום','סליחות וקריאה','סליחות וקריאה לתענית');add(f.pesach||f.sukkot||f.shavuot||f.atzeret,'תפילות החג','','שלוש רגלים');m.append(q);
  const grp=(t,L)=>{const d=el('div','grp'),r=el('div','grid');d.append(el('h2','',t));L.forEach(n=>r.append(link(n,'',favTo(n))));d.append(r);m.append(d)};
  if(BM.length){const d=el('div','grp');d.append(el('h2','','הסימניות שלי'));BM.forEach(b=>{const n=P.findIndex(p=>p[0]===b.n);if(n<0)return;const e=el('button','bmk'),x=el('span','',`<b>${b.n}</b>${b.s!==b.n?`<small>${b.s}</small>`:''}`),w=el('span','x');w.textContent=b.x;x.append(w);e.append(el('span','rib',RIB),x);e.onclick=()=>{words='';go(`p${n}-${b.k}-${b.i}`)};d.append(e)});m.append(d)}
  const fv=FAV.filter(favTo);if(fv.length)grp('המועדפים שלי',fv);D.menu.forEach(([g,L])=>grp(g,L.map(p=>p[0])));
@@ -233,9 +241,11 @@ function sheet(){rollStop();const s=$('set'),st=s.hidden?0:s.scrollTop;s.replace
  s.append(el('h3','','גודל הכתב'));const r=el('input');r.type='range';r.min=17;r.max=48;r.value=U.fs;r.id='fs';r.setAttribute('aria-label','גודל הכתב');let k0=null;r.oninput=()=>{k0=k0||(cur>=0&&place());U.fs=+r.value;redo();back(k0)};r.onchange=()=>{k0=null};s.append(r);
  seg('גופן','font',[['Frank','פרנק־ריהל'],['David','דוד'],['Noto','סידור']],again);
  s.append(el('h3','','סימונים'));const sw=(k,t,d,f)=>{const l=el('label','sw',`<span>${t}<small>${d}</small></span>`),i=el('input');i.type='checkbox';i.id='o-'+k;i.checked=U[k];i.onchange=()=>{U[k]=i.checked;f()};l.append(i);s.append(l)};
- const smp=(c,w)=>`<b class="smp">${c?'<em class="n">'+w+'</em>':w}</b>`;s.append(el('p','key',`<span>${smp(1,'בְ')} שווא נע, מרובע</span><span>${smp(0,'בְ')} שווא נח, עגול</span><span>${smp(0,'בּ')} דגש, נקודה גדולה</span><span>${smp(0,'חׇ')} קמץ קטן, רגל ארוכה</span><span class="kmil"><b class="smp"><em class="s">מֶ</em>לֶךְ</b> הטעמה, חץ קטן</span>`));
- sw('today','רק מה שאומרים היום','מסתיר קטעים שלא שייכים ליום הזה',again);sw('na','הבדלה בין שווא נע לנח','כשזה כבוי, כל השוואים עגולים',redo);sw('kk','קמץ קטן','קמץ שקוראים כמו חולם, כמו בחוכמה',again);sw('mil','הטעמה','במילים שההדגשה בהן לא בסוף. לא מוצג יחד עם טעמי המקרא',redo);sw('taam','טעמי המקרא','בפסוקים, כמו קריאת שמע ותהילים',again);sw('kav','ניקוד השם לפי הכוונות','כפי שמופיע במקור, בעמידה',again);
- s.append(city(()=>{FC.clear();again();if(cur<0)route();sheet()}));s.hidden=false;$('shade').hidden=false;s.scrollTop=st}
+ const smp=(c,w)=>`<b class="smp">${c?'<em class="n">'+w+'</em>':w}</b>`;s.append(el('p','key',`<span>${smp(1,'בְ')} שווא נע, מרובע</span><span>${smp(0,'בְ')} שווא נח, עגול</span><span>${smp(0,'בּ')} דגש, נקודה גדולה</span><span>${smp(0,'חׇ')} קמץ קטן, רגל ארוכה</span><span class="kmil"><b class="smp">מֶֽלֶךְ</b> הטעמה, קו קטן</span>`));
+ sw('today','רק מה שאומרים היום','מסתיר קטעים שלא שייכים ליום הזה',again);sw('na','הבדלה בין שווא נע לנח','כשזה כבוי, כל השוואים עגולים',redo);sw('kk','קמץ קטן','קמץ שקוראים כמו חולם, כמו בחוכמה',again);sw('mil','הטעמה, מלעיל ומלרע','קו קטן ליד ההברה המודגשת, במלעיל, ובמלרע שקל לטעות בו. לפי הטעמים, התנ״ך והסידור המודפס. לא מוצג יחד עם טעמי המקרא',again);sw('taam','טעמי המקרא','בפסוקים, כמו קריאת שמע ותהילים',again);sw('kav','ניקוד השם לפי הכוונות','כפי שמופיע במקור, בעמידה',again);
+ if(window.Phone){s.append(el('h3','','תזכורות בטלפון'));if(!Phone.allowed()){const b=el('button','near','לאשר תזכורות בטלפון');b.onclick=()=>{Phone.ask();closeAll()};s.append(b)}
+  const save=()=>{store.set('ui',U);syncRing()};sw('rmoon','ברכת הלבנה','כשמתחיל הזמן, ערב לפני, ובמוצאי שבת המתאים',save);sw('romer','ספירת העומר','כל ערב בצאת הכוכבים. בערב שבת וחג, לפני הדלקת נרות',save);const b=el('button','near','לשלוח תזכורת לניסיון');b.onclick=()=>Phone.test();s.append(b)}
+ s.append(city(()=>{FC.clear();again();if(cur<0)route();sheet();syncRing()}));s.hidden=false;$('shade').hidden=false;s.scrollTop=st}
 function place(){for(const x of document.querySelectorAll('.t')){const b=x.getBoundingClientRect();if(b.height&&b.bottom>130)return[x.closest('.sec').dataset.k,x.dataset.i,b.top]}return null}
 function back(k){if(!k)return;const x=document.querySelector(`.sec[data-k="${k[0]}"] [data-i="${k[1]}"]`);if(x)scrollTo(0,scrollY+x.getBoundingClientRect().top-k[2])}
 $('aa').onclick=sheet;
@@ -277,5 +287,5 @@ $('main').append(el('p','','הסידור נטען...'));
 fetch('siddur.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;d.menu.forEach(([g,L])=>L.forEach(([n,s])=>P.push([n,s,g])));
  d.month.forEach((s,i)=>P.push(['תהילים ל'+GEM(i+1)+' בחודש',s,'תהילים',1]));d.week.forEach((s,i)=>P.push(['תהילים ליום '+WD[i],s,'תהילים',2]));P.forEach((p,i)=>{if(p[0].startsWith('תהילים, ספר'))p[1].forEach(k=>{const n='תהילים '+D.s[k][0];PSN.set(n,`p${i}-${k}-0`);PSK.set(k,n)})});T0=P.length;PAR.forEach(n=>ALN.forEach(a=>P.push(['פרשת '+n+', '+a,null,'פרשת השבוע','tor'])));side();
  const F=U.taam?'Noto':U.font==='David'?'David L':U.font,ready=Promise.all(['Frank',F].flatMap(f=>[document.fonts.load(`20px "${f}"`,'אָ'),document.fonts.load(`700 20px "${f}"`,'אָ')])).catch(()=>{});
- return Promise.race([ready,new Promise(r=>setTimeout(r,2500))]).then(()=>{addEventListener('hashchange',route);route()})}).catch(e=>{console.error(e);$('main').replaceChildren(el('p','','הסידור לא נטען. בדקו את החיבור ורעננו את הדף.'))});
+ return Promise.race([ready,new Promise(r=>setTimeout(r,2500))]).then(()=>{addEventListener('hashchange',route);route();syncRing();addEventListener('visibilitychange',syncRing)})}).catch(e=>{console.error(e);$('main').replaceChildren(el('p','','הסידור לא נטען. בדקו את החיבור ורעננו את הדף.'))});
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(async()=>{/* keeps the Torah for use without a connection */for(const i of[0,1,2,3,4,'h'])if(!await caches.match('torah/'+i+'.json'))await fetch('torah/'+i+'.json')},9000)).catch(()=>{});

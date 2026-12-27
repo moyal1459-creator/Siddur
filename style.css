@@ -26,13 +26,11 @@ em{font-style:normal}
 .key{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0;font-size:16px;align-items:center}.key span{display:flex;align-items:center;gap:9px}.smp{font:34px/1.6 Frank,serif}
 .hit{background:var(--mark);border-radius:8px;box-shadow:0 0 0 6px var(--mark)}::highlight(found){background:var(--mark);color:inherit}
 .next{display:flex;gap:10px;margin-top:34px}.next button{flex:1;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:54px}.next small{display:block;color:var(--soft)}
-/* the stress mark: a small arrow above the letter */
-.mil .s{position:relative}.mil .s::before{content:"";position:absolute;left:50%;top:-.02em;width:.15em;height:.15em;border:solid currentColor;border-width:0 0 .055em .055em;transform:translateX(-40%) rotate(45deg);pointer-events:none}
-/* or a small line below the stressed letter */
-.mil[data-line] .s::before{display:none}.mil[data-line=under] .sec .t:not(.ta) :is(.s,.mr)::after,.mil[data-line=under] .key .s::after{content:"";position:absolute;left:50%;bottom:-.02em;width:.36em;height:.055em;border-radius:1em;background:currentColor;transform:translateX(-50%);pointer-events:none}.mr{position:relative}
+/* the stress line where the font has no meteg */
+.s{position:relative}.s::after{content:"";position:absolute;left:.1em;bottom:.1em;width:.05em;height:.17em;background:currentColor;pointer-events:none}
 /* words of certain days */
 #main:not(.all) .off{display:none}#main.all .off{opacity:.6}.t.w.on{border-inline-start:3px solid var(--gold);padding-inline-start:10px;margin-inline-start:-13px}
-.t.ps{margin-bottom:.22em}.t.ta{font-family:Noto,serif}.mil .ta .s::before{display:none}.t.rs{font-size:calc(var(--fs)*.88);margin-bottom:.4em}
+.t.ps{margin-bottom:.22em}.t.ta{font-family:Noto,serif}.t.rs{font-size:calc(var(--fs)*.88);margin-bottom:.4em}
 .ptitle{margin:2px 0 0;text-align:center;font-size:34px;color:var(--gold)}.nums.wide{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.nums .on{border-color:var(--gold);background:var(--fill)}.lead.sm{font-size:16px;color:var(--soft)}.city input{width:26px;height:26px;accent-color:var(--gold)}
 .sec h2 .pf{width:44px;height:44px;margin:-8px -6px;display:grid;place-items:center;color:var(--soft);flex:none}.pf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.sec h2 .pf.on{color:var(--gold)}.pf.on svg{fill:currentColor}
 .ptop{margin:6px 0 0}.fav{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--soft);font-size:16px}.fav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.fav.on{color:var(--gold)}.fav.on svg{fill:currentColor}
@@ -91,3 +89,5 @@ input[type=range]{width:100%;height:36px;accent-color:var(--gold)}
 @media(min-width:960px){#side{transform:none;visibility:visible;width:290px}#shade,#menu,#sideClose{display:none!important}#page{margin-right:290px}#main{padding-inline:36px}.hero{margin:-8px -36px 0}#search{inset:0 290px 0 0}#bar{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{#side,#bar,#chips,.next{display:none!important}#page{margin:0}}
+
+#set>.near{display:block;width:100%;min-height:48px;margin:10px 0;border:1px solid var(--gold);border-radius:12px;text-align:center}
