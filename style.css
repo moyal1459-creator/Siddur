@@ -28,6 +28,8 @@ em{font-style:normal}
 .next{display:flex;gap:10px;margin-top:34px}.next button{flex:1;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:54px}.next small{display:block;color:var(--soft)}
 /* the stress mark: a small arrow above the letter */
 .mil .s{position:relative}.mil .s::before{content:"";position:absolute;left:50%;top:-.02em;width:.15em;height:.15em;border:solid currentColor;border-width:0 0 .055em .055em;transform:translateX(-40%) rotate(45deg);pointer-events:none}
+/* or a small line below the stressed letter */
+.mil[data-line] .s::before{display:none}.mil[data-line=under] .sec .t:not(.ta) :is(.s,.mr)::after,.mil[data-line=under] .key .s::after{content:"";position:absolute;left:50%;bottom:-.02em;width:.36em;height:.055em;border-radius:1em;background:currentColor;transform:translateX(-50%);pointer-events:none}.mr{position:relative}
 /* words of certain days */
 #main:not(.all) .off{display:none}#main.all .off{opacity:.6}.t.w.on{border-inline-start:3px solid var(--gold);padding-inline-start:10px;margin-inline-start:-13px}
 .t.ps{margin-bottom:.22em}.t.ta{font-family:Noto,serif}.mil .ta .s::before{display:none}.t.rs{font-size:calc(var(--fs)*.88);margin-bottom:.4em}
