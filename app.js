@@ -210,6 +210,20 @@ $('play').onclick=()=>{if(raf)return rollStop();rt=performance.now();rem=0;raf=r
 const pace=v=>{U.sp=Math.max(1,Math.min(20,v));store.set('ui',U);rollShow()};$('slow').onclick=()=>pace(U.sp-1);$('fast').onclick=()=>pace(U.sp+1);$('sp').oninput=()=>pace(+$('sp').value);
 addEventListener('touchstart',e=>{held=!e.target.closest('#roll')},{passive:true});for(const n of['touchend','touchcancel'])addEventListener(n,()=>{held=false},{passive:true});rollShow();
 
+/* ---------- the arrow at the side: a tap goes to the start of the section, a drag runs through the whole prayer ---------- */
+const DR={on:false,y0:0,at:0,moved:false,f:0};
+const dragTop=()=>$('chips').hidden?78:136,dragLen=()=>Math.max(60,innerHeight-dragTop()-170),pageLen=()=>document.documentElement.scrollHeight-innerHeight;
+function dragPlace(){DR.f=0;const h=$('roll').hidden||pageLen()<innerHeight*.6;$('drag').hidden=h;if(h||DR.on)return;$('drag').style.transform=`translateY(${dragTop()+dragLen()*Math.min(1,Math.max(0,scrollY/pageLen()))}px)`}
+const dragSoon=()=>{if(!DR.f)DR.f=requestAnimationFrame(dragPlace)};addEventListener('scroll',dragSoon,{passive:true});addEventListener('resize',dragSoon);
+const headLine=()=>$('chips').hidden?70:125,secNow=()=>{let s=null;for(const x of document.querySelectorAll('.sec')){if(x.getBoundingClientRect().top<=headLine()+30)s=x;else break}return s};
+function toStart(){const s=secNow();if(!s)return scrollTo(0,0);const L=[...document.querySelectorAll('.sec')],i=L.indexOf(s),top=x=>x.getBoundingClientRect().top+scrollY-headLine();/* already at the start: one section back */
+ if(scrollY-top(s)>40)scrollTo(0,top(s));else if(i>0)scrollTo(0,top(L[i-1]));else scrollTo(0,0)}
+$('up').addEventListener('pointerdown',e=>{if(e.button)return;rollStop();DR.on=true;DR.moved=false;DR.y0=e.clientY;DR.at=$('drag').getBoundingClientRect().top;$('up').setPointerCapture(e.pointerId);e.preventDefault()});
+$('up').addEventListener('pointermove',e=>{if(!DR.on)return;const d=e.clientY-DR.y0;if(!DR.moved&&Math.abs(d)<6)return;DR.moved=true;const y=Math.min(dragTop()+dragLen(),Math.max(dragTop(),DR.at+d));$('drag').style.transform=`translateY(${y}px)`;$('drag').classList.add('go');scrollTo(0,(y-dragTop())/dragLen()*pageLen());const s=secNow();$('where').textContent=s?s.querySelector('h2').textContent:'ההתחלה';$('where').hidden=false});
+const dragEnd=e=>{if(!DR.on)return;DR.on=false;$('where').hidden=true;$('drag').classList.remove('go');if(!DR.moved&&e.type==='pointerup')toStart();dragSoon()};$('up').addEventListener('pointerup',dragEnd);$('up').addEventListener('pointercancel',dragEnd);
+$('up').onclick=e=>{if(e.detail===0)toStart()};/* keyboard */
+new MutationObserver(dragSoon).observe($('main'),{childList:true});
+
 /* ---------- start ---------- */
 let awake=null;async function keep(){try{if(navigator.wakeLock&&!document.hidden&&(!awake||awake.released))awake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{keep();if(document.hidden){keepPlace();return}if(!D)return;/* a new day may have begun */if(cur>=0){const k=place();if($('main').dataset.t!==dayOf(P[cur][0],P[cur][2])+'|'+U.city+U.today){prayer(cur,null);back(k)}}else if(!location.hash)home()});document.addEventListener('click',keep,{once:true});
