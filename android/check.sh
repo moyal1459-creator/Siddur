@@ -18,5 +18,10 @@ again adb shell am start -W -n $P/.MainActivity --es go moon; sleep 6; shot 3-mo
 timeout 20 adb shell am force-stop $P; timeout 20 adb shell cmd connectivity airplane-mode enable; sleep 4
 again adb shell am start -W -n $P/.MainActivity; sleep 15; shot 4-offline
 again adb install -r android/app/build/outputs/apk/debug/app-debug.apk; sleep 5
+clock() { again adb shell dumpsys alarm | grep -q "$P" && echo "PASS clock set after $1" || { echo "FAIL clock empty after $1"; R=1; }; }
+clock "an update"
+adb reboot; sleep 20; timeout 120 adb wait-for-device
+for i in $(seq 1 40); do [ "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+sleep 40; clock "the phone was turned off and on"
 timeout 20 adb logcat -d | grep -E "AndroidRuntime|Uncaught" | tail -20
 exit $R
