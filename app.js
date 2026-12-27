@@ -153,13 +153,24 @@ addEventListener('scroll',track,{passive:true});
 
 /* ---------- search: by word or by the name of a prayer, with or without vowels ---------- */
 const FIN={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},norm=s=>plain(s).replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^\u05d0-\u05ea ]/g,' ').replace(/ +/g,' '),loose=s=>s.replace(/(?<=[^ ])[וי](?=[^ ])/g,'');
-let X=null,words='';
-function index(){if(X)return;X=[];const seen=new Set();P.forEach(([n,secs,,hid],p)=>!hid&&secs.forEach(k=>!seen.has(k)&&seen.add(k)&&D.s[k][1].forEach((s,i)=>{const t=' '+norm(s).trim()+' ';X.push([p,k,i,t,null])})))}
-function find(q){index();const w=norm(q).trim(),out={names:[],hits:[],loose:false};if(w.length<2)return out;const nm=s=>loose(norm(s.replace(/["״]/g,'')).trim()),ws=nm(q).split(' '),all=n=>{n=nm(n);return ws.every(x=>x.length>1&&n.includes(x))};
+let X=null,words='',scope='all';
+/* one entry: [page, section, line, its letters, its letters without vav and yud, the lines, where it is written, kind] */
+const SCOPE={p:'תפילות',m:'מקרא',o:'אונקלוס',r:'רש״י',h:'הפטרות'},SC={p:'בתפילות',m:'בחומש',o:'בתרגום אונקלוס',r:'ברש״י',h:'בהפטרות'},VERSE=/^[\ue020-\ue023]?<i>([א-ת]{1,3})<\/i> /;
+const letters=s=>' '+norm(s.replace(VERSE,'')).trim()+' ';
+function index(){if(X)return;X=[];const seen=new Set();P.forEach(([n,secs,,hid],p)=>!hid&&secs.forEach(k=>!seen.has(k)&&seen.add(k)&&D.s[k][1].forEach((s,i)=>X.push([p,k,i,letters(s),null,D.s[k][1],P[p][0]+(P[p][1].length>1?' · '+D.s[k][0]:''),'p']))))}
+/* the Humash, the Targum, Rashi and the haftarot join the search in small steps, so typing stays smooth */
+let XT=null,torState='';
+const rest=()=>new Promise(r=>setTimeout(r));
+async function indexTorah(){if(torState==='on'||torState==='ok')return;torState='on';const out=[],add=(n,k,a,kind,head)=>{let pr='',v='';a.forEach((s,i)=>{if(s[0]==='\ue023'){pr=s.slice(1);v='';return}const m=s.match(VERSE);if(m)v=m[1];out.push([n,k,i,letters(s),null,a,(pr.startsWith('פרק')?head+', ':head?head+' · ':'')+pr+(v?', '+v:''),kind])})};
+ try{for(let b=0;b<5;b++){const B=await humash(b);for(let i=HUM[b][1];i<HUM[b][2];i++){B[i-HUM[b][1]][1].forEach(([,mk,tg,rs],j)=>{const n=T0+i*8+j,k=1e5+(i*8+j)*10;add(n,k,mk,'m',HUM[b][0]);add(n,k+2,tg,'o',HUM[b][0]);add(n,k+3,rs,'r',HUM[b][0])});await rest()}}
+  const h=await humash('h'),seen=new Set();h.r.forEach((a,i)=>{const t=a.join();if(!seen.has(t)){seen.add(t);add(T0+i*8+7,1e5+(i*8+7)*10,a,'h','')}});XT=out;torState='ok'}catch(e){torState='no'}
+ if(!$('search').hidden)results()}
+function find(q){index();const w=norm(q).trim(),out={names:[],by:{}};if(w.length<2)return out;const nm=s=>loose(norm(s.replace(/["״]/g,'')).trim()),ws=nm(q).split(' '),all=n=>{n=nm(n);return ws.every(x=>x.length>1&&n.includes(x))};
  PAR.forEach((n,i)=>{const t=' פרשת '+n;if(norm(t).includes(w)||norm(' שניים מקרא ואחד תרגום '+n).includes(w)&&(w.length>5||i===0))out.names.push(['פרשת '+n,'parasha-'+i,'שניים מקרא ואחד תרגום'])});if(out.names.length>8)out.names=[['שניים מקרא ואחד תרגום','parasha','פרשת השבוע']];
  P.forEach((p,i)=>{if(p[3])return;if((' '+norm(p[0])).includes(' '+w)||norm(p[0]).includes(w)||all(p[0]))out.names.push([p[0],'p'+i,p[2]]);p[1].forEach(k=>{if(p[1].length>1&&norm(D.s[k][0]).length>3&&(' '+norm(D.s[k][0])).includes(w))out.names.push([D.s[k][0],`p${i}-${k}-0`,p[0]])})});
- const whole=X.filter(x=>x[3].includes(' '+w+' ')),part=X.filter(x=>!x[3].includes(' '+w+' ')&&x[3].includes(w));out.hits=whole.concat(part);
- if(!out.hits.length){const v=loose(w);if(v.length>1){out.hits=X.filter(x=>(x[4]=x[4]||loose(x[3])).includes(v));out.loose=true}}
+ /* in each book: whole words first, then parts of words. if there is nothing, the same word with or without vav and yud */
+ const v=loose(w);for(const c in SCOPE){const L=c==='p'?X:XT?XT.filter(x=>x[7]===c):[],whole=[],part=[];for(const x of L)if(x[3].includes(w))(x[3].includes(' '+w+' ')?whole:part).push(x);let hits=whole.concat(part),lo=false;
+  if(!hits.length&&v.length>1){hits=L.filter(x=>(x[4]=x[4]||loose(x[3])).includes(v)).sort((a,b)=>b[4].includes(' '+v+' ')-a[4].includes(' '+v+' '));lo=hits.length>0}out.by[c]={hits,lo}}
  return out}
 /* the found words inside a shown paragraph */
 function ranges(node,q,lo){const w=norm(q).trim(),v=lo?loose(w):w,map=[];let s='';const tw=document.createTreeWalker(node,4);let sp=true;for(let t;t=tw.nextNode();)for(let i=0;i<t.data.length;i++){let c=t.data[i];if(/[\u0591-\u05bd\u05bf\u05c1-\u05c7]/.test(c))continue;c=FIN[c]||c;if(!/[\u05d0-\u05ea]/.test(c)){if(sp)continue;c=' ';sp=true}else sp=false;s+=c;map.push([t,i])}
@@ -168,14 +179,19 @@ function ranges(node,q,lo){const w=norm(q).trim(),v=lo?loose(w):w,map=[];let s='
 function clearFound(){document.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));if(window.CSS&&CSS.highlights)CSS.highlights.delete('found')}
 let lo=false;function found(p){clearFound();if(!p)return;const r=words?ranges(p,words,lo):[];if(r.length&&window.CSS&&CSS.highlights){CSS.highlights.set('found',new Highlight(...r))}else if(words)p.classList.add('hit');
  document.fonts.ready.then(()=>{const top=(r[0]||p).getBoundingClientRect().top;scrollTo(0,scrollY+top-Math.min(innerHeight*.32,230));track()})}
-function snippet(k,i,q,l){const d=el('div','',text(D.s[k][1][i]).replace(/<br>/g,' '));const r=ranges(d,q,l)[0];const f=document.createElement('span');if(!r){f.textContent=d.textContent.slice(0,110);return f}
+function snippet(raw,q,l){const d=el('div','',text(raw.replace(VERSE,'').replace(/^[\ue020-\ue023]/,'')).replace(/<br>/g,' '));const r=ranges(d,q,l)[0];const f=document.createElement('span');if(!r){f.textContent=d.textContent.slice(0,110);return f}
  const all=d.textContent,pre=document.createRange();pre.setStart(d,0);pre.setEnd(r.startContainer,r.startOffset);const a=pre.toString().length,b=a+r.toString().length;let s=Math.max(0,a-45),e=Math.min(all.length,b+75);if(s){const z=all.indexOf(' ',s);if(z>=0&&z<a)s=z+1}if(e<all.length){const z=all.lastIndexOf(' ',e);if(z>b)e=z}
  const mk=el('mark');mk.textContent=all.slice(a,b);f.append((s?'... ':'')+all.slice(s,a),mk,all.slice(b,e)+(e<all.length?' ...':''));return f}
-function results(limit=40){const q=$('q').value,R=$('res');R.replaceChildren();if(norm(q).trim().length<2){R.append(el('p','','כתבו לפחות שתי אותיות, עם ניקוד או בלי. למשל: אשרי, רפאנו, גשם.'));return}
- const f=find(q);if(f.names.length){R.append(el('h3','','תפילות'));f.names.slice(0,8).forEach(([n,h,g])=>{const b=el('button','r');b.append(n,el('small','',g));b.onclick=()=>{words='';openAt(h)};R.append(b)})}
- R.append(el('h3','',f.hits.length?`${f.loose?'תוצאות דומות':'בתוך התפילות'}: ${f.hits.length}`:'המילה לא נמצאה בסידור'));
- f.hits.slice(0,limit).forEach(([p,k,i])=>{const b=el('button','r');b.append(el('small','',P[p][0]+(P[p][1].length>1?' · '+D.s[k][0]:'')),snippet(k,i,q,f.loose));b.onclick=()=>{words=q;lo=f.loose;openAt(`p${p}-${k}-${i}`)};R.append(b)});
- if(f.hits.length>limit){const b=el('button','r');b.textContent=`עוד ${f.hits.length-limit} תוצאות`;b.onclick=()=>results(limit+80);R.append(b)}}
+function results(limit=40){const q=$('q').value,R=$('res'),top=R.scrollTop;R.replaceChildren();if(norm(q).trim().length<2){R.append(el('p','','כתבו לפחות שתי אותיות, עם ניקוד או בלי. החיפוש עובר על התפילות, החומש, אונקלוס, רש״י וההפטרות. למשל: אשרי, גשם, ויאמר יעקב.'));return}
+ if(!torState||torState==='no'&&navigator.onLine&&!results.t){results.t=torState==='no';indexTorah()}
+ const f=find(q),by=f.by,n=c=>by[c].hits.length,sum=Object.keys(SCOPE).reduce((a,c)=>a+n(c),0),num=x=>x.toLocaleString('he-IL');
+ const tabs=el('div','scp');for(const[c,t,x]of[['all','הכול',sum]].concat(Object.entries(SCOPE).map(([c,t])=>[c,t,n(c)]))){const wait=c!=='all'&&c!=='p'&&!XT,b=el('button','',`${t}<small>${wait?(torState==='no'?'-':'...'):num(x)}</small>`);b.setAttribute('aria-pressed',scope===c);b.onclick=()=>{scope=c;R.scrollTop=0;results()};tabs.append(b)}R.append(tabs);
+ if(scope==='all'&&f.names.length){R.append(el('h3','','מעבר מהיר'));f.names.slice(0,8).forEach(([n,h,g])=>{const b=el('button','r');b.append(n,el('small','',g));b.onclick=()=>{words='';openAt(h)};R.append(b)})}
+ const row=(x,l)=>{const b=el('button','r');b.append(el('small','',x[6]),snippet(x[5][x[2]],q,l));b.onclick=()=>{words=q;lo=l;openAt(`p${x[0]}-${x[1]}-${x[2]}`)};R.append(b)},more=(t,fn)=>{const b=el('button','r more');b.textContent=t;b.onclick=fn;R.append(b)};
+ if(!XT&&scope!=='p')R.append(el('p','',torState==='no'?'החומש לא נטען. צריך אינטרנט בפעם הראשונה.':'מחפש גם בחומש, בתרגום וברש״י...'));
+ if(scope==='all'){for(const c in SCOPE){const{hits,lo:l}=by[c];if(!hits.length)continue;R.append(el('h3','',`${SC[c]}${l?', מילים דומות':''}: ${num(hits.length)}`));hits.slice(0,4).forEach(x=>row(x,l));if(hits.length>4)more(`כל ${num(hits.length)} התוצאות ${SC[c]}`,()=>{scope=c;R.scrollTop=0;results()})}if(!sum&&XT)R.append(el('h3','','המילה לא נמצאה'))}
+ else{const{hits,lo:l}=by[scope];if(hits.length||scope==='p'||XT)R.append(el('h3','',hits.length?`${SC[scope]}${l?', מילים דומות':''}: ${num(hits.length)}`:'המילה לא נמצאה '+SC[scope]));hits.slice(0,limit).forEach(x=>row(x,l));if(hits.length>limit)more(`עוד ${num(hits.length-limit)} תוצאות`,()=>results(limit+80))}
+ if(limit>40||results.q===q+scope)R.scrollTop=top;results.q=q+scope}
 function openAt(h){$('search').hidden=true;go(h)}
 let qt=0;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(results,140)};$('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qt);results();$('q').blur()}};
 $('find').onclick=()=>{$('search').hidden=false;$('q').focus();$('q').select();results()};$('qClose').onclick=()=>{$('search').hidden=true;$('find').focus()};
