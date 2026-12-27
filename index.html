@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>סידור עדות המזרח</title><meta name="description" content="סידור מנוקד בנוסח עדות המזרח, עם שווא נע ושווא נח, חיפוש ומצב כהה.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101a2e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="סידור">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="shade" hidden></div>
+<nav id="side" aria-label="תפילות"><div class="sidehead"><img src="logo.webp" alt="" width="46" height="46"><b>סידור עדות המזרח</b><button id="sideClose" class="ic" aria-label="סגירת התפריט"></button></div><div id="list"></div></nav>
+<div id="page">
+ <header id="bar"><button id="menu" class="ic" aria-label="תפריט תפילות"></button><h1 id="title"></h1><button id="find" class="ic" aria-label="חיפוש"></button><button id="aa" class="ic" aria-label="תצוגה">Aa</button></header>
+ <div id="chips" hidden></div>
+ <main id="main" tabindex="-1"></main>
+</div>
+<div id="roll" hidden><div id="pace" hidden><button id="slow" aria-label="לאט יותר">−</button><input id="sp" type="range" min="1" max="20" aria-label="קצב הגלילה"><button id="fast" aria-label="מהר יותר">+</button><span id="spv"></span></div><button id="play"></button></div>
+<section id="search" hidden aria-label="חיפוש"><div class="sbar"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="חיפוש מילה או תפילה" aria-label="חיפוש מילה או תפילה"><button id="qClose" class="ic" aria-label="סגירת החיפוש"></button></div><div id="res" role="region" aria-live="polite"></div></section>
+<section id="set" hidden aria-label="תצוגה"></section>
+<script src="app.js"></script></body></html>

@@ -1,0 +1,172 @@
+/* סידור עדות המזרח. the text and its sheva marks are prepared in siddur.json: U+E001 before sheva na, U+E003 before a stressed letter, <q k> around words of certain days */
+"use strict";
+const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('sid:'+k));return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('sid:'+k,JSON.stringify(v))}catch(e){}}};
+const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+$('menu').innerHTML=I('<path d="M4 6h16M4 12h16M4 18h16"/>');$('find').innerHTML=I('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>'.replace(/\.500/g,'.5'));$('sideClose').innerHTML=$('qClose').innerHTML=I('<path d="M6 6l12 12M18 6L6 18"/>');
+let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,city:'ירושלים',sp:6},store.get('ui',{}));
+let D=null,P=[],cur=-1; /* P: all prayers in one row, [name, sections, group, hidden] */
+let FAV=store.get('fav',[]);
+
+/* ---------- display ---------- */
+const dark=matchMedia('(prefers-color-scheme: dark)');
+function look(){const r=document.documentElement;r.dataset.theme=U.theme==='auto'?(dark.matches?'dark':'light'):U.theme;r.style.setProperty('--fs',U.fs+'px');r.style.setProperty('--read',U.taam?'Noto':U.font==='David'?"'David L'":U.font);r.classList.toggle('na',U.na);r.classList.toggle('mil',U.mil&&!U.taam);document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue('--head').trim()}
+dark.addEventListener('change',look);look();
+const LET=/([\ue001\ue003]*)([\u05d0-\u05ea])([\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7]*)/g,NAME=/\ue010([^\ue011]*)\ue011/g;
+/* one paragraph, as the reader chose to see it */
+function text(s){s=s.replace(NAME,U.kav?'$1':'יְהֹוָה');if(!U.taam)s=s.replace(/[\u0591-\u05af]/g,'').replace(/ ?\u05c0/g,'');if(U.font==='David'&&!U.taam)s=s.replace(/\u05bd/g,'');
+ if(!U.kk)s=s.replace(/\u05c7/g,'\u05b8');
+ return s.replace(LET,(a,k,l,m)=>{let c='';if(k.includes('\ue001'))c='n';if(k.includes('\ue003'))c+=' s';if(l==='ו'&&m.includes('\u05bc')&&/[\u05b0-\u05bb\u05c7]/.test(m))c+=' v';return c?`<em class="${c.trim()}">${l+m}</em>`:l+m}).replace(/<q k="([^"]+)">/g,(a,k)=>`<span class="w ${act(k)?'on':'off'}">`).replace(/<\/q>/g,'</span>')}
+const plain=s=>s.replace(NAME,'יהוה').replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/[\u0591-\u05bd\u05bf\u05c1-\u05c7\ue001-\ue003]/g,'').replace(/[\u05be\u05c0\-–]/g,' ');
+
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/></svg>';
+/* ---------- the day: Hebrew date, seasons and the times of the sun. always by the clock of Israel ---------- */
+const TZ='Asia/Jerusalem',DAY=864e5,CITY={'ירושלים':[31.778,35.235,40],'תל אביב':[32.08,34.78,20],'חיפה':[32.794,34.99,30],'באר שבע':[31.252,34.791,20],'אשדוד':[31.804,34.655,20],'אשקלון':[31.669,34.571,20],'אילת':[29.558,34.948,20],'בני ברק':[32.084,34.834,20],'פתח תקווה':[32.089,34.886,40],'ראשון לציון':[31.973,34.792,20],'רחובות':[31.894,34.812,20],'נתניה':[32.329,34.857,20],'חדרה':[32.434,34.919,20],'בית שמש':[31.745,34.988,20],'מודיעין':[31.898,35.01,20],'לוד ורמלה':[31.94,34.88,20],'טבריה':[32.795,35.531,20],'צפת':[32.965,35.496,20],'קריית שמונה':[33.208,35.571,20],'נהריה':[33.006,35.095,20],'עפולה':[32.608,35.289,20],'בית שאן':[32.497,35.497,20],'נתיבות':[31.42,34.59,20],'קריית גת':[31.61,34.764,20],'דימונה':[31.069,35.033,20],'אריאל':[32.105,35.174,20]};
+const iso=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}),clock=new Intl.DateTimeFormat('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const dayNo=t=>{const[y,m,d]=iso.format(t).split('-');return Date.UTC(+y,m-1,+d)/DAY},wday=n=>(n+4)%7,rad=Math.PI/180;
+/* the moment the sun stands at a given height: dir -1 morning, 1 evening, 0 noon */
+function sun(n,alt,dir,[la,lo]=CITY[U.city]||CITY['ירושלים']){let t=n*DAY+DAY/2-lo*24e4;for(let i=0;i<4;i++){const T=(t/DAY+2440587.5-2451545)/36525,L=280.46646+T*36000.76983,M=(357.52911+T*35999.05029)*rad,C=(1.914602-.004817*T)*Math.sin(M)+.019993*Math.sin(2*M)+.000289*Math.sin(3*M),O=(125.04-1934.136*T)*rad,lam=(L+C-.00569-.00478*Math.sin(O))*rad,ep=(23.439291-.0130042*T+.00256*Math.cos(O))*rad,dec=Math.asin(Math.sin(ep)*Math.sin(lam)),y=Math.tan(ep/2)**2,l=2*L*rad,e=.016708634-.000042037*T,eq=4/rad*(y*Math.sin(l)-2*e*Math.sin(M)+4*e*y*Math.sin(M)*Math.cos(l)-.5*y*y*Math.sin(2*l)-1.25*e*e*Math.sin(2*M)),noon=n*DAY+DAY/2-lo*24e4-eq*6e4;
+ if(!dir)return noon;t=noon+dir*Math.acos((Math.sin(alt*rad)-Math.sin(la*rad)*Math.sin(dec))/(Math.cos(la*rad)*Math.cos(dec)))/rad*24e4}return t}
+function times(n){const r=sun(n,-.833,-1),s=sun(n,-.833,1),h=(s-r)/12,a=r-1.2*h,m=(s+1.2*h-a)/12,w=wday(n);return{alot:a,rise:r,shmaM:a+3*m,shma:r+3*h,tef:r+4*h,noon:r+6*h,gdola:Math.max(r+6.5*h,r+6*h+18e5),ktana:r+9.5*h,plag:r+10.75*h,set:s,tzet:s+.225*h,light:w===5?s-(CITY[U.city]||CITY['ירושלים'])[2]*6e4:0,out:w===6?sun(n,-8.5,1):0}}
+const HF=new Intl.DateTimeFormat('en-u-ca-hebrew',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}),MON=['Tishri','Heshvan','Kislev','Tevet','Shevat','Adar I','Adar','Nisan','Iyar','Sivan','Tamuz','Av','Elul'],MONH=['תשרי','חשוון','כסלו','טבת','שבט','אדר א׳','אדר','ניסן','אייר','סיוון','תמוז','אב','אלול'];
+function heb(n){const p=HF.formatToParts(n*DAY),g=t=>p.find(x=>x.type===t).value,q=g('month');return{d:+g('day'),m:MON.indexOf(q==='Adar II'?'Adar':q),y:+g('year'),two:q==='Adar II',w:wday(n)}}
+const FC=new Map();
+/* everything that is special in one Hebrew day (n is the civil day on which its daylight falls) */
+function facts(n){const id=n+U.city;if(FC.has(id))return FC.get(id);const{d,m,y,w,two}=heb(n),f={d,m,y,w,two,n},is=(M,a,b=a)=>m===M&&d>=a&&d<=b;
+ f.rc=d===30||d===1&&m!==0;for(let k=0;k<8;k++){const h=heb(n-k);if(h.m===2&&h.d===25)f.chanuka=k+1}
+ f.purim=U.city==='ירושלים'?is(6,15):is(6,14);f.aseret=is(0,1,10);f.rh=is(0,1,2);f.hr=is(0,21);f.hmp=is(7,16,20);f.hms=is(0,16,21);f.hm=f.hmp||f.hms;f.pesach=is(7,15,21);f.shavuot=is(9,6);f.sukkot=is(0,15,21);f.atzeret=is(0,22);f.yk1=is(0,11);
+ f.yt=f.rh||is(0,10)||is(0,15)||f.atzeret||is(7,15)||is(7,21)||f.shavuot;f.shabbat=w===6;f.fri=w===5;
+ f.gd=is(0,3)&&w!==6||is(0,4)&&w===0;f.tevet=is(3,10);f.gdl=f.gd||f.tevet;f.tamuz=is(10,17)&&w!==6||is(10,18)&&w===0;f.av9=is(11,9)&&w!==6||is(11,10)&&w===0;f.esther=is(6,13)&&w!==6||is(6,11)&&w===4;f.fast=f.gdl||f.tamuz||f.av9||f.esther;
+ f.motzash=w===0;f.omer=is(7,16,30)?d-15:m===8?d+15:is(9,1,5)?d+44:0;
+ f.horef=is(0,22,30)||m>0&&m<7||is(7,1,15);f.kayitz=!f.horef;f.matar=is(1,7,30)||m>1&&m<7||is(7,1,14);f.tal=!f.matar;FC.set(id,f);f.mz=f.motzash||!!heb&&ytim(n-1);return f}
+const ytim=n=>{const{d,m}=heb(n);return m===0&&[2,10,15,22].includes(d)||m===7&&(d===15||d===21)||m===9&&d===6};
+let NOW=()=>Date.now();
+const hebNow=()=>{const t=NOW(),n=dayNo(t);return t<times(n).set?n:n+1};
+/* which day a prayer belongs to: the evening prayer to the night that comes, the Shabbat prayers to the nearest Shabbat */
+function dayOf(name,group){const t=NOW(),n=dayNo(t),z=times(n),def=t<z.set?n:n+1;
+ if(name==='מנחה')return[n];if(name==='ערבית'||name==='קריאת שמע שעל המיטה')return[t<z.alot?n:n+1];
+ if(name==='הבדלה ומוצאי שבת')return[n+(6-wday(n))+1];if(group==='שבת'){const k=n+(6-wday(n));return[wday(n)===6&&t>z.set+36e5?k+7:k]}
+ if(/המזון|מעין/.test(name)&&t>z.set&&t<z.set+108e5)return[def,n];return[def]}
+let T=null;/* the facts the shown prayer is fitted to */
+const act=k=>!T||!U.today||k.split(',').some(x=>T.some(f=>x[0]==='!'?!f[x.slice(1)]:/^d\d$/.test(x)?f.w===+x[1]:/^o\d+$/.test(x)?!f.omer||f.omer===+x.slice(1):!!f[x]));
+const NIGHT=/^(ערבית|קריאת שמע שעל המיטה|ערבית של שבת|קבלת שבת|ליל שבת וקידוש)$/;
+const WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+function extras(f){const o=[];if(f.rc)o.push('ראש חודש');if(f.chanuka)o.push('חנוכה, יום '+GEM(f.chanuka));if(f.purim)o.push('פורים');if(f.rh)o.push('ראש השנה');else if(f.aseret)o.push('עשרת ימי תשובה');if(f.hmp)o.push('חול המועד פסח');if(f.hr)o.push('הושענא רבה');else if(f.hms)o.push('חול המועד סוכות');if(f.fast)o.push(f.av9?'תשעה באב':'תענית');if(f.omer)o.push(f.omer+' לעומר');return o}
+const dayName=(n,night)=>{const f=facts(n);return(night?'ליל ':f.w===6?'':'יום ')+WD[f.w]+', '+hebDate(n)};
+
+/* ---------- pages ---------- */
+function go(hash){if(location.hash==='#'+hash)route();else location.hash=hash}
+function route(){closeAll();rollStop();$('main').classList.remove('all');const m=location.hash.match(/^#p(\d+)(?:-(\d+)-(\d+))?$/);if(m&&P[+m[1]])prayer(+m[1],m[2]===undefined?null:[+m[2],+m[3]]);else if(location.hash==='#zmanim')zmanim();else if(location.hash==='#tehilim')tehilim();else home()}
+function setBar(t){$('title').textContent=t;document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.dataset.p===String(cur)))}
+const GEM=n=>{const o=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],t=['','י','כ','ל'];const s=n===15?'טו':n===16?'טז':t[Math.floor(n/10)]+o[n%10];return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'};
+function hebDate(n){const{d,m,y,two}=heb(n),h=[400,300,200,100].reduce((a,v)=>{while(a[1]>=v){a[0]+={400:'ת',300:'ש',200:'ר',100:'ק'}[v];a[1]-=v}return a},['',y%1000]);
+ const r=h[1],tail=r===15?'טו':r===16?'טז':['','י','כ','ל','מ','נ','ס','ע','פ','צ'][Math.floor(r/10)]+['','א','ב','ג','ד','ה','ו','ז','ח','ט'][r%10],w=h[0]+tail;return GEM(d)+' ב'+MONH[m]+(two?' ב׳':'')+' '+w.slice(0,-1)+'״'+w.slice(-1)}
+function suggest(){const t=NOW(),n=dayNo(t),z=times(n),w=wday(n);if(t<z.alot)return'קריאת שמע שעל המיטה';if(w===5&&t>z.plag)return t<z.set?'קבלת שבת':'ערבית של שבת';if(w===6)return t<z.noon?'שחרית של שבת':t<z.set?'מנחה של שבת':'הבדלה ומוצאי שבת';return t<z.noon?'שחרית':t<z.set?'מנחה':t<z.set+18e6?'ערבית':'קריאת שמע שעל המיטה'}
+const at=name=>'p'+P.findIndex(p=>p[0]===name);
+const link=(t,small,to,c)=>{const b=el('button',c||'');b.append(t);if(small)b.append(el('small','',small));b.onclick=()=>go(to);return b};
+function home(){cur=-1;T=null;$('chips').hidden=true;$('roll').hidden=true;setBar('סידור עדות המזרח');const m=$('main'),t=NOW(),n=dayNo(t),z=times(n),hn=hebNow(),f=facts(hn),night=t>z.set||t<z.alot,s=suggest(),last=store.get('lastp',null);m.dataset.p='';m.replaceChildren();
+ const x=extras(f),h=el('div','hero',`<img src="logo.webp" alt="סידור, נוסח עדות המזרח" width="420" height="420"><div class="date">${dayName(hn,night)}</div>${x.length?`<div class="spec">${x.join(' · ')}</div>`:''}`);
+ h.append(link(s,'לפי השעה עכשיו',at(s),'now'));if(last&&last!==s&&P.some(p=>p[0]===last))h.append(link('להמשיך: '+last,'',at(last),'cont'));m.append(h);
+ const q=el('div','quick'),nx=[['נץ החמה',z.rise],['סוף זמן קריאת שמע',z.shma],['חצות היום',z.noon],['שקיעה',z.set],['צאת הכוכבים',z.tzet]].find(a=>a[1]>t)||['נץ החמה מחר',times(n+1).rise];
+ q.append(link(nx[0]+' '+clock.format(nx[1]),'כל זמני היום ב'+U.city,'zmanim'),link('תהילים להיום','לפי החודש או השבוע','tehilim'));
+ const add=(c,a,b,k)=>{if(c)q.append(link(a,b,at(k)))};add(f.omer,'ספירת העומר','היום '+f.omer+' לעומר','ספירת העומר');add(f.rc,'ראש חודש','הלל ומוסף','ראש חודש והלל');add(f.chanuka,'חנוכה','נר '+f.chanuka,'חנוכה');add(f.purim,'פורים','המגילה וסדר היום','פורים');add(f.fast&&!f.av9,'תענית היום','סליחות וקריאה','סליחות וקריאה לתענית');add(f.pesach||f.sukkot||f.shavuot||f.atzeret,'תפילות החג','','שלוש רגלים');m.append(q);
+ const grp=(t,L)=>{const d=el('div','grp'),r=el('div','grid');d.append(el('h2','',t));L.forEach(n=>r.append(link(n,'',at(n))));d.append(r);m.append(d)};
+ const fv=FAV.filter(n=>P.some(p=>p[0]===n));if(fv.length)grp('המועדפים שלי',fv);D.menu.forEach(([g,L])=>grp(g,L.map(p=>p[0])));
+ m.append(el('div','foot','הטקסט: סידור נוסח עדות המזרח, Shaliehsaboo Edition מאתר <a href="https://www.sefaria.org/Siddur_Edot_HaMizrach" target="_blank" rel="noopener">ספריא</a>, ברישיון CC0. התהילים: מקרא על פי המסורה, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-SA</a>, עם תוספת סימנים. התפילות של תיקון הכללי: מאתר ספריא, במקור rabenubook.com. הניקוד של גילוי הדעת נוסף כאן. סימון השווא, הקמץ הקטן וההטעמה, וההתאמה לתאריך, נעשו בחישוב ועשויות להיות בהם טעויות. בכל שאלה של נוסח או הלכה יש לשאול רב.<br>יש כאן שמות קודש: אין להיכנס עם המכשיר הפתוח לבית הכיסא.'));
+ scrollTo(0,0)}
+function city(f){const l=el('label','city','העיר שלי '),s=el('select');s.id='city';for(const c in CITY){const o=el('option');o.textContent=o.value=c;s.append(o)}s.value=U.city;s.onchange=()=>{U.city=s.value;store.set('ui',U);f()};l.append(s);return l}
+let zd=0;function zmanim(keepDay){if(!keepDay)zd=0;cur=-1;T=null;setBar('זמני היום');cur='z';setBar('זמני היום');cur=-1;$('chips').hidden=true;$('roll').hidden=true;const m=$('main'),n=dayNo(NOW())+zd,z=times(n),t=NOW();m.dataset.p='';m.replaceChildren();
+ const h=el('div','zhead'),b=(x,d)=>{const e=el('button','',x);e.onclick=()=>{zd+=d;zmanim(1)};return e};h.append(b('היום הקודם',-1),el('div','',`<b>${dayName(n)}</b><small>${new Intl.DateTimeFormat('he',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(n*DAY)}</small>`),b('היום הבא',1));m.append(h,city(()=>zmanim(1)));
+ const R=[['עלות השחר','72 דקות זמניות לפני הנץ',z.alot],['נץ החמה','',z.rise],['סוף זמן קריאת שמע, מגן אברהם','',z.shmaM],['סוף זמן קריאת שמע, הגר״א','',z.shma],['סוף זמן תפילה, הגר״א','',z.tef],['חצות היום','',z.noon],['מנחה גדולה','',z.gdola],['מנחה קטנה','',z.ktana],['פלג המנחה','',z.plag],['הדלקת נרות','המנהג המקובל בעיר',z.light],['שקיעה','',z.set],['צאת הכוכבים','13.5 דקות זמניות אחרי השקיעה',z.tzet],['צאת השבת','',z.out]].filter(x=>x[2]),d=el('div','ztab');let f=zd===0;
+ for(const[a,s,v]of R){const e=el('div',f&&v>t?'next1':'',`<span>${a}${s?`<small>${s}</small>`:''}</span><b>${clock.format(v)}</b>`);if(f&&v>t)f=false;d.append(e)}m.append(d,el('p','foot','הזמנים מחושבים לפי מקום השמש, בגובה פני הים, ויכולה להיות סטייה של דקה או שתיים. בזמנים צפופים, ובכניסת שבת וצאתה, כדאי להקדים או לאחר מעט ולבדוק בלוח של בית הכנסת.'));scrollTo(0,0)}
+function tehilim(){cur='t';T=null;setBar('תהילים');cur=-1;$('chips').hidden=true;$('roll').hidden=true;const m=$('main'),hn=hebNow(),f=facts(hn),i=f.d-1,last=f.d===29&&heb(hn+1).d===1,q=el('div','quick');m.dataset.p='';m.replaceChildren(el('p','lead',dayName(hn)));
+ const span=L=>{const a=D.s[L[0]][0].split(',')[0],b=D.s[L[L.length-1]][0].split(',')[0];return L.length<2?D.s[L[0]][0]:a+' עד '+b};
+ q.append(link('להיום בחודש','פרקים '+span(D.month[i])+(last?' וגם '+span(D.month[29]):''),at('תהילים ל'+GEM(f.d)+' בחודש')),link('להיום בשבוע','פרקים '+span(D.week[f.w]),at('תהילים ליום '+WD[f.w])),link('תיקון הכללי','עשרת המזמורים',at('תיקון הכללי')));m.append(q);
+ if(last)m.append(el('p','lead','החודש הזה חסר, ולכן היום אומרים גם את הפרקים של ל׳ בחודש.'),link('פרקי ל׳ בחודש','',at('תהילים לל׳ בחודש'),'cont dark'));
+ P.forEach((p,k)=>{if(!p[0].startsWith('תהילים, ספר'))return;const d=el('div','grp'),r=el('div','nums');d.append(el('h2','',p[0].slice(8)));p[1].forEach(s=>r.append(link(D.s[s][0],'',`p${k}-${s}-0`)));d.append(r);m.append(d)});scrollTo(0,0)}
+function para(s,i,key){const only=/^(<i>[^]*?<\/i>|<br>|\s|[.:])+$/.test(s),p=el('p','t'+(/^<i>[א-ת]{1,3}<\/i> /.test(s)?' ps':'')+(only?/^<i><b>[^<]*<\/b><\/i>$/.test(s)?' note sub':' note':''),text(s));p.dataset.i=i;if(key)p.classList.add('w',act(key)?'on':'off');return p}
+/* the line above each prayer: favourite, and the day it is fitted to */
+function headOf(n,days){const[name,secs]=P[n],d=el('div','ptop'),b=el('button','fav'),w=()=>{const on=FAV.includes(name);b.innerHTML=STAR+(on?'במועדפים':'הוספה למועדפים');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};w();b.onclick=()=>{FAV=FAV.includes(name)?FAV.filter(x=>x!==name):FAV.concat(name);store.set('fav',FAV);w();side()};d.append(b);
+ if(U.today&&secs.some(k=>D.w[k]||D.s[k][1].some(s=>s.includes('<q k')))){const f=T[0],e=el('div','fit',`<span>מותאם ל${dayName(days[0],NIGHT.test(name))}<small>${[...new Set(T.flatMap(extras))].concat(f.horef?'חורף':'קיץ').join(' · ')}</small></span>`),a=el('button','','להציג הכול');a.onclick=()=>{const k=place(),on=$('main').classList.toggle('all');a.textContent=on?'רק מה שאומרים':'להציג הכול';back(k)};e.append(a);d.append(e)}return d}
+function prayer(n,at){const same=cur===n&&$('main').dataset.p===String(n)&&$('main').dataset.t===dayOf(P[n][0],P[n][2])+'|'+U.city+U.today;cur=n;const[name,secs,group]=P[n],m=$('main');setBar(name);$('roll').hidden=false;const days=dayOf(name,group),tk=days+'|'+U.city+U.today;T=days.map(facts);
+ if(!same){m.replaceChildren(headOf(n,days));m.dataset.p=n;m.dataset.t=tk;secs.forEach(k=>{const[t,x]=D.s[k],d=el('section','sec');d.dataset.k=k;d.append(el('h2','',t));x.forEach((s,i)=>{if(i===0&&plain(s).trim()===t)return;d.append(para(s,i,(D.w[k]||{})[i]))});m.append(d)});
+  const nx=el('div','next');for(const[o,l]of[[n-1,'הקודם'],[n+1,'הבא']])if(P[o]&&P[o][3]===P[n][3]){const b=el('button','',`<small>${l}</small>${P[o][0]}`);b.onclick=()=>go('p'+o);nx.append(b)}m.append(nx);
+  const c=$('chips');c.replaceChildren();c.hidden=secs.length<2;secs.forEach(k=>{const b=el('button');b.textContent=D.s[k][0];b.dataset.k=k;b.onclick=()=>m.querySelector(`.sec[data-k="${k}"]`).scrollIntoView();c.append(b)})}
+ if(at){const p=m.querySelector(`.sec[data-k="${at[0]}"] [data-i="${at[1]}"]`)||m.querySelector(`.sec[data-k="${at[0]}"]`);if(p&&(p.classList.contains('off')||p.querySelector('.off'))){m.classList.add('all');const x=m.querySelector('.fit button');if(x)x.textContent='רק מה שאומרים'}found(p);return}
+ clearFound();const y=store.get('pos',{})[name];scrollTo(0,0);if(y)document.fonts.ready.then(()=>{const p=m.querySelector(`.sec[data-k="${y[0]}"] [data-i="${y[1]}"]`);if(p&&cur===n)p.scrollIntoView()});track()}
+
+/* where the reader stands: remembered for each prayer, and shown in the section row */
+let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?70:125;let s=null;for(const x of document.querySelectorAll('.sec')){if(x.getBoundingClientRect().top<=top+30)s=x;else break}
+ if(!s)s=document.querySelector('.sec');if(!s)return;const k=s.dataset.k;document.querySelectorAll('#chips button').forEach(b=>{const on=b.dataset.k===k;if(on&&!b.classList.contains('on'))$('chips').scrollTo({left:b.offsetLeft-$('chips').clientWidth/2+b.offsetWidth/2,behavior:'smooth'});b.classList.toggle('on',on)});
+ if(!track.t)track.t=setTimeout(keepPlace,400)})}
+function keepPlace(){track.t=0;if(cur<0||!P[cur])return;const k=place(),y=store.get('pos',{}),n=P[cur][0];if(scrollY<60||!k)delete y[n];else y[n]=[+k[0],+k[1]];store.set('pos',y);if(!P[cur][3])store.set('lastp',n)}
+addEventListener('scroll',track,{passive:true});
+
+/* ---------- search: by word or by the name of a prayer, with or without vowels ---------- */
+const FIN={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},norm=s=>plain(s).replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^\u05d0-\u05ea ]/g,' ').replace(/ +/g,' '),loose=s=>s.replace(/(?<=[^ ])[וי](?=[^ ])/g,'');
+let X=null,words='';
+function index(){if(X)return;X=[];P.forEach(([n,secs,,hid],p)=>!hid&&secs.forEach(k=>D.s[k][1].forEach((s,i)=>{const t=' '+norm(s).trim()+' ';X.push([p,k,i,t,null])})))}
+function find(q){index();const w=norm(q).trim(),out={names:[],hits:[],loose:false};if(w.length<2)return out;
+ P.forEach((p,i)=>{if(p[3])return;if((' '+norm(p[0])).includes(' '+w)||norm(p[0]).includes(w))out.names.push([p[0],'p'+i,p[2]]);p[1].forEach(k=>{if(p[1].length>1&&norm(D.s[k][0]).length>3&&(' '+norm(D.s[k][0])).includes(w))out.names.push([D.s[k][0],`p${i}-${k}-0`,p[0]])})});
+ const whole=X.filter(x=>x[3].includes(' '+w+' ')),part=X.filter(x=>!x[3].includes(' '+w+' ')&&x[3].includes(w));out.hits=whole.concat(part);
+ if(!out.hits.length){const v=loose(w);if(v.length>1){out.hits=X.filter(x=>(x[4]=x[4]||loose(x[3])).includes(v));out.loose=true}}
+ return out}
+/* the found words inside a shown paragraph */
+function ranges(node,q,lo){const w=norm(q).trim(),v=lo?loose(w):w,map=[];let s='';const tw=document.createTreeWalker(node,4);let sp=true;for(let t;t=tw.nextNode();)for(let i=0;i<t.data.length;i++){let c=t.data[i];if(/[\u0591-\u05bd\u05bf\u05c1-\u05c7]/.test(c))continue;c=FIN[c]||c;if(!/[\u05d0-\u05ea]/.test(c)){if(sp)continue;c=' ';sp=true}else sp=false;s+=c;map.push([t,i])}
+ if(lo){let o='',m=[];for(let i=0;i<s.length;i++){if(/[וי]/.test(s[i])&&i&&s[i-1]!==' '&&s[i+1]&&s[i+1]!==' ')continue;o+=s[i];m.push(map[i])}s=o;map.splice(0,map.length,...m)}
+ const out=[];for(let i=s.indexOf(v);i>=0&&out.length<40;i=s.indexOf(v,i+v.length)){const r=document.createRange(),a=map[i],b=map[i+v.length-1];r.setStart(a[0],a[1]);let e=b[1]+1;while(/[\u0591-\u05bd\u05bf\u05c1-\u05c7]/.test(b[0].data[e]||''))e++;r.setEnd(b[0],e);out.push(r)}return out}
+function clearFound(){document.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));if(window.CSS&&CSS.highlights)CSS.highlights.delete('found')}
+let lo=false;function found(p){clearFound();if(!p)return;const r=words?ranges(p,words,lo):[];if(r.length&&window.CSS&&CSS.highlights){CSS.highlights.set('found',new Highlight(...r))}else if(words)p.classList.add('hit');
+ document.fonts.ready.then(()=>{const top=(r[0]||p).getBoundingClientRect().top;scrollTo(0,scrollY+top-Math.min(innerHeight*.32,230));track()})}
+function snippet(k,i,q,l){const d=el('div','',text(D.s[k][1][i]).replace(/<br>/g,' '));const r=ranges(d,q,l)[0];const f=document.createElement('span');if(!r){f.textContent=d.textContent.slice(0,110);return f}
+ const all=d.textContent,pre=document.createRange();pre.setStart(d,0);pre.setEnd(r.startContainer,r.startOffset);const a=pre.toString().length,b=a+r.toString().length;let s=Math.max(0,a-45),e=Math.min(all.length,b+75);if(s){const z=all.indexOf(' ',s);if(z>=0&&z<a)s=z+1}if(e<all.length){const z=all.lastIndexOf(' ',e);if(z>b)e=z}
+ const mk=el('mark');mk.textContent=all.slice(a,b);f.append((s?'... ':'')+all.slice(s,a),mk,all.slice(b,e)+(e<all.length?' ...':''));return f}
+function results(limit=40){const q=$('q').value,R=$('res');R.replaceChildren();if(norm(q).trim().length<2){R.append(el('p','','כתבו לפחות שתי אותיות, עם ניקוד או בלי. למשל: אשרי, רפאנו, גשם.'));return}
+ const f=find(q);if(f.names.length){R.append(el('h3','','תפילות'));f.names.slice(0,8).forEach(([n,h,g])=>{const b=el('button','r');b.append(n,el('small','',g));b.onclick=()=>{words='';openAt(h)};R.append(b)})}
+ R.append(el('h3','',f.hits.length?`${f.loose?'תוצאות דומות':'בתוך התפילות'}: ${f.hits.length}`:'המילה לא נמצאה בסידור'));
+ f.hits.slice(0,limit).forEach(([p,k,i])=>{const b=el('button','r');b.append(el('small','',P[p][0]+(P[p][1].length>1?' · '+D.s[k][0]:'')),snippet(k,i,q,f.loose));b.onclick=()=>{words=q;lo=f.loose;openAt(`p${p}-${k}-${i}`)};R.append(b)});
+ if(f.hits.length>limit){const b=el('button','r');b.textContent=`עוד ${f.hits.length-limit} תוצאות`;b.onclick=()=>results(limit+80);R.append(b)}}
+function openAt(h){$('search').hidden=true;go(h)}
+let qt=0;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(results,140)};$('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qt);results();$('q').blur()}};
+$('find').onclick=()=>{$('search').hidden=false;$('q').focus();$('q').select();results()};$('qClose').onclick=()=>{$('search').hidden=true;$('find').focus()};
+
+/* ---------- display sheet ---------- */
+function sheet(){rollStop();const s=$('set'),st=s.hidden?0:s.scrollTop;s.replaceChildren();const top=el('div','top','<h2>תצוגה</h2>'),x=el('button','ic',$('qClose').innerHTML);x.setAttribute('aria-label','סגירה');x.onclick=closeAll;top.append(x);s.append(top);
+ const redo=()=>{store.set('ui',U);look()},again=()=>{redo();if(cur>=0){track.now=1;const k=document.querySelector('.sec .t')&&place();$('main').dataset.p='';prayer(cur,null);back(k)}};
+ const seg=(t,k,o,f)=>{s.append(el('h3','',t));const g=el('div','seg');for(const[v,n]of o){const b=el('button');b.textContent=n;b.setAttribute('aria-pressed',U[k]===v);b.onclick=()=>{U[k]=v;f();sheet()};g.append(b)}s.append(g)};
+ seg('צבע','theme',[['light','בז׳ בהיר'],['dark','שחור'],['auto','לפי הטלפון']],redo);
+ s.append(el('h3','','גודל הכתב'));const r=el('input');r.type='range';r.min=17;r.max=48;r.value=U.fs;r.id='fs';r.setAttribute('aria-label','גודל הכתב');let k0=null;r.oninput=()=>{k0=k0||(cur>=0&&place());U.fs=+r.value;redo();back(k0)};r.onchange=()=>{k0=null};s.append(r);
+ seg('גופן','font',[['Frank','פרנק־ריהל'],['David','דוד'],['Noto','סידור']],again);
+ s.append(el('h3','','סימונים'));const sw=(k,t,d,f)=>{const l=el('label','sw',`<span>${t}<small>${d}</small></span>`),i=el('input');i.type='checkbox';i.id='o-'+k;i.checked=U[k];i.onchange=()=>{U[k]=i.checked;f()};l.append(i);s.append(l)};
+ const smp=(c,w)=>`<b class="smp">${c?'<em class="n">'+w+'</em>':w}</b>`;s.append(el('p','key',`<span>${smp(1,'בְ')} שווא נע, מרובע</span><span>${smp(0,'בְ')} שווא נח, עגול</span><span>${smp(0,'בּ')} דגש, נקודה גדולה</span><span>${smp(0,'חׇ')} קמץ קטן, רגל ארוכה</span><span class="kmil"><b class="smp"><em class="s">מֶ</em>לֶךְ</b> הטעמה, חץ קטן</span>`));
+ sw('today','רק מה שאומרים היום','מסתיר קטעים שלא שייכים ליום הזה',again);sw('na','הבדלה בין שווא נע לנח','כשזה כבוי, כל השוואים עגולים',redo);sw('kk','קמץ קטן','קמץ שקוראים כמו חולם, כמו בחוכמה',again);sw('mil','הטעמה','במילים שההדגשה בהן לא בסוף. לא מוצג יחד עם טעמי המקרא',redo);sw('taam','טעמי המקרא','בפסוקים, כמו קריאת שמע ותהילים',again);sw('kav','ניקוד השם לפי הכוונות','כפי שמופיע במקור, בעמידה',again);
+ s.append(city(()=>{FC.clear();again();if(cur<0)route();sheet()}));s.hidden=false;$('shade').hidden=false;s.scrollTop=st}
+function place(){for(const x of document.querySelectorAll('.t')){const b=x.getBoundingClientRect();if(b.height&&b.bottom>130)return[x.closest('.sec').dataset.k,x.dataset.i,b.top]}return null}
+function back(k){if(!k)return;const x=document.querySelector(`.sec[data-k="${k[0]}"] [data-i="${k[1]}"]`);if(x)scrollTo(0,scrollY+x.getBoundingClientRect().top-k[2])}
+$('aa').onclick=sheet;
+function closeAll(){$('side').classList.remove('open');$('shade').hidden=true;$('set').hidden=true;$('search').hidden=true}
+$('menu').onclick=()=>{$('side').classList.add('open');$('shade').hidden=false;const o=$('list').querySelector('.on');if(o)o.scrollIntoView({block:'center'})};$('sideClose').onclick=$('shade').onclick=closeAll;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+
+function side(){const L=$('list');L.replaceChildren();const b=(t,to,id)=>{const x=el('button');x.textContent=t;x.dataset.p=id;x.onclick=()=>go(to);L.append(x)};b('דף הבית','',-1);b('זמני היום','zmanim','z');b('תהילים להיום','tehilim','t');
+ const fv=FAV.filter(n=>P.some(p=>p[0]===n));if(fv.length){L.append(el('h3','','המועדפים שלי'));fv.forEach(n=>b(n,at(n),at(n).slice(1)))}let g='';P.forEach((p,i)=>{if(p[3])return;if(p[2]!==g){g=p[2];L.append(el('h3','',g))}b(p[0],'p'+i,i)});L.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.p===String(cur)))}
+
+/* ---------- slow scrolling by itself ---------- */
+let raf=0,rt=0,rem=0,held=false;const lines=()=>2+U.sp*1.6;/* lines in a minute */
+function rollShow(){$('play').innerHTML=I(raf?'<path d="M8 5v14M16 5v14"/>':'<path d="M12 4v14M6 13l6 6 6-6"/>');$('play').setAttribute('aria-label',raf?'עצירת הגלילה':'גלילה אוטומטית');$('pace').hidden=!raf;$('spv').textContent=U.sp;$('sp').value=U.sp}
+function rollStop(){if(raf)cancelAnimationFrame(raf);raf=0;rollShow()}
+function rollStep(t){const dt=Math.min(100,t-rt);rt=t;if(!held){rem+=dt*lines()*U.fs*1.72/6e4;const u=1/devicePixelRatio,k=Math.floor(rem/u)*u;if(k>0){scrollBy(0,k);rem-=k}if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)return rollStop()}raf=requestAnimationFrame(rollStep)}
+$('play').onclick=()=>{if(raf)return rollStop();rt=performance.now();rem=0;raf=requestAnimationFrame(rollStep);rollShow()};
+const pace=v=>{U.sp=Math.max(1,Math.min(20,v));store.set('ui',U);rollShow()};$('slow').onclick=()=>pace(U.sp-1);$('fast').onclick=()=>pace(U.sp+1);$('sp').oninput=()=>pace(+$('sp').value);
+addEventListener('touchstart',e=>{held=!e.target.closest('#roll')},{passive:true});for(const n of['touchend','touchcancel'])addEventListener(n,()=>{held=false},{passive:true});rollShow();
+
+/* ---------- start ---------- */
+let awake=null;async function keep(){try{if(navigator.wakeLock&&!document.hidden&&(!awake||awake.released))awake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{keep();if(document.hidden){keepPlace();return}if(!D)return;/* a new day may have begun */if(cur>=0){const k=place();if($('main').dataset.t!==dayOf(P[cur][0],P[cur][2])+'|'+U.city+U.today){prayer(cur,null);back(k)}}else if(!location.hash)home()});document.addEventListener('click',keep,{once:true});
+if('scrollRestoration'in history)history.scrollRestoration='manual';
+$('main').append(el('p','','הסידור נטען...'));
+fetch('siddur.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;d.menu.forEach(([g,L])=>L.forEach(([n,s])=>P.push([n,s,g])));
+ d.month.forEach((s,i)=>P.push(['תהילים ל'+GEM(i+1)+' בחודש',s,'תהילים',1]));d.week.forEach((s,i)=>P.push(['תהילים ליום '+WD[i],s,'תהילים',2]));side();
+ const F=U.taam?'Noto':U.font==='David'?'David L':U.font,ready=Promise.all(['Frank',F].flatMap(f=>[document.fonts.load(`20px "${f}"`,'אָ'),document.fonts.load(`700 20px "${f}"`,'אָ')])).catch(()=>{});
+ return Promise.race([ready,new Promise(r=>setTimeout(r,2500))]).then(()=>{addEventListener('hashchange',route);route()})}).catch(e=>{console.error(e);$('main').replaceChildren(el('p','','הסידור לא נטען. בדקו את החיבור ורעננו את הדף.'))});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
