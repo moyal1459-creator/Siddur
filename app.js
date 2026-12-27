@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElem
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('sid:'+k));return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('sid:'+k,JSON.stringify(v))}catch(e){}}};
 const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 $('menu').innerHTML=I('<path d="M4 6h16M4 12h16M4 18h16"/>');$('find').innerHTML=I('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>'.replace(/\.500/g,'.5'));$('sideClose').innerHTML=$('qClose').innerHTML=I('<path d="M6 6l12 12M18 6L6 18"/>');
-let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,city:'ירושלים',sp:6},store.get('ui',{}));
+let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,city:'ירושלים',sp:6,twice:true},store.get('ui',{}));
 let D=null,P=[],cur=-1; /* P: all prayers in one row, [name, sections, group, hidden] */
 let FAV=store.get('fav',[]);
 
@@ -14,7 +14,7 @@ function look(){const r=document.documentElement;r.dataset.theme=U.theme==='auto
 dark.addEventListener('change',look);look();
 const LET=/([\ue001\ue003]*)([\u05d0-\u05ea])([\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7]*)/g,NAME=/\ue010([^\ue011]*)\ue011/g;
 /* one paragraph, as the reader chose to see it */
-function text(s){s=s.replace(NAME,U.kav?'$1':'יְהֹוָה');if(!U.taam)s=s.replace(/[\u0591-\u05af]/g,'').replace(/ ?\u05c0/g,'');if(U.font==='David'&&!U.taam)s=s.replace(/\u05bd/g,'');
+function text(s,ta){s=s.replace(NAME,U.kav?'$1':'יְהֹוָה');ta=ta||U.taam;if(!ta)s=s.replace(/[\u0591-\u05af]/g,'').replace(/ ?\u05c0/g,'');if(U.font==='David'&&!ta)s=s.replace(/\u05bd/g,'');
  if(!U.kk)s=s.replace(/\u05c7/g,'\u05b8');
  return s.replace(LET,(a,k,l,m)=>{let c='';if(k.includes('\ue001'))c='n';if(k.includes('\ue003'))c+=' s';if(l==='ו'&&m.includes('\u05bc')&&/[\u05b0-\u05bb\u05c7]/.test(m))c+=' v';return c?`<em class="${c.trim()}">${l+m}</em>`:l+m}).replace(/<q k="([^"]+)">/g,(a,k)=>`<span class="w ${act(k)?'on':'off'}">`).replace(/<\/q>/g,'</span>')}
 const plain=s=>s.replace(NAME,'יהוה').replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/[\u0591-\u05bd\u05bf\u05c1-\u05c7\ue001-\ue003]/g,'').replace(/[\u05be\u05c0\-–]/g,' ');
@@ -56,7 +56,7 @@ const dayName=(n,night)=>{const f=facts(n);return(night?'ליל ':f.w===6?'':'י
 
 /* ---------- pages ---------- */
 function go(hash){if(location.hash==='#'+hash)route();else location.hash=hash}
-function route(){closeAll();rollStop();$('main').classList.remove('all');const m=location.hash.match(/^#p(\d+)(?:-(\d+)-(\d+))?$/);if(m&&P[+m[1]])prayer(+m[1],m[2]===undefined?null:[+m[2],+m[3]]);else if(location.hash==='#zmanim')zmanim();else if(location.hash==='#tehilim')tehilim();else home()}
+function route(){closeAll();rollStop();$('main').classList.remove('all');const m=location.hash.match(/^#p(\d+)(?:-(\d+)-(\d+))?$/);if(m&&P[+m[1]]&&!P[+m[1]][1])torah(+m[1]);else if(m&&P[+m[1]])prayer(+m[1],m[2]===undefined?null:[+m[2],+m[3]]);else if(location.hash==='#zmanim')zmanim();else if(location.hash==='#tehilim')tehilim();else if(/^#parasha(-\d+)?$/.test(location.hash))parasha(location.hash.slice(9));else home()}
 function setBar(t){$('title').textContent=t;document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.dataset.p===String(cur)))}
 const GEM=n=>{const o=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],t=['','י','כ','ל'];const s=n===15?'טו':n===16?'טז':t[Math.floor(n/10)]+o[n%10];return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'};
 function hebDate(n){const{d,m,y,two}=heb(n),h=[400,300,200,100].reduce((a,v)=>{while(a[1]>=v){a[0]+={400:'ת',300:'ש',200:'ר',100:'ק'}[v];a[1]-=v}return a},['',y%1000]);
@@ -68,7 +68,7 @@ function home(){cur=-1;T=null;$('chips').hidden=true;$('roll').hidden=true;setBa
  const x=extras(f),h=el('div','hero',`<img src="logo.webp" alt="סידור, נוסח עדות המזרח" width="420" height="420"><div class="date">${dayName(hn,night)}</div>${x.length?`<div class="spec">${x.join(' · ')}</div>`:''}`);
  h.append(link(s,'לפי השעה עכשיו',at(s),'now'));if(last&&last!==s&&P.some(p=>p[0]===last))h.append(link('להמשיך: '+last,'',at(last),'cont'));m.append(h);
  const q=el('div','quick'),nx=[['נץ החמה',z.rise],['סוף זמן קריאת שמע',z.shma],['חצות היום',z.noon],['שקיעה',z.set],['צאת הכוכבים',z.tzet]].find(a=>a[1]>t)||['נץ החמה מחר',times(n+1).rise];
- q.append(link(nx[0]+' '+clock.format(nx[1]),'כל זמני היום ב'+U.city,'zmanim'),link('תהילים להיום','לפי החודש או השבוע','tehilim'));
+ q.append(link(nx[0]+' '+clock.format(nx[1]),'כל זמני היום ב'+U.city,'zmanim'),link('תהילים להיום','לפי החודש או השבוע','tehilim'),link('שניים מקרא ואחד תרגום',weekName(hn),'parasha'));
  const add=(c,a,b,k)=>{if(c)q.append(link(a,b,at(k)))};add(f.omer,'ספירת העומר','היום '+f.omer+' לעומר','ספירת העומר');add(f.rc,'ראש חודש','הלל ומוסף','ראש חודש והלל');add(f.chanuka,'חנוכה','נר '+f.chanuka,'חנוכה');add(f.purim,'פורים','המגילה וסדר היום','פורים');add(f.fast&&!f.av9,'תענית היום','סליחות וקריאה','סליחות וקריאה לתענית');add(f.pesach||f.sukkot||f.shavuot||f.atzeret,'תפילות החג','','שלוש רגלים');m.append(q);
  const grp=(t,L)=>{const d=el('div','grp'),r=el('div','grid');d.append(el('h2','',t));L.forEach(n=>r.append(link(n,'',at(n))));d.append(r);m.append(d)};
  const fv=FAV.filter(n=>P.some(p=>p[0]===n));if(fv.length)grp('המועדפים שלי',fv);D.menu.forEach(([g,L])=>grp(g,L.map(p=>p[0])));
@@ -84,8 +84,27 @@ function tehilim(){cur='t';T=null;setBar('תהילים');cur=-1;$('chips').hidde
  q.append(link('להיום בחודש','פרקים '+span(D.month[i])+(last?' וגם '+span(D.month[29]):''),at('תהילים ל'+GEM(f.d)+' בחודש')),link('להיום בשבוע','פרקים '+span(D.week[f.w]),at('תהילים ליום '+WD[f.w])),link('תיקון הכללי','עשרת המזמורים',at('תיקון הכללי')));m.append(q);
  if(last)m.append(el('p','lead','החודש הזה חסר, ולכן היום אומרים גם את הפרקים של ל׳ בחודש.'),link('פרקי ל׳ בחודש','',at('תהילים לל׳ בחודש'),'cont dark'));
  P.forEach((p,k)=>{if(!p[0].startsWith('תהילים, ספר'))return;const d=el('div','grp'),r=el('div','nums');d.append(el('h2','',p[0].slice(8)));p[1].forEach(s=>r.append(link(D.s[s][0],'',`p${k}-${s}-0`)));d.append(r);m.append(d)});scrollTo(0,0)}
-function para(s,i,key){const only=/^(<i>[^]*?<\/i>|<br>|\s|[.:])+$/.test(s),p=el('p','t'+(/^<i>[א-ת]{1,3}<\/i> /.test(s)?' ps':'')+(only?/^<i><b>[^<]*<\/b><\/i>$/.test(s)?' note sub':' note':''),text(s));p.dataset.i=i;if(key)p.classList.add('w',act(key)?'on':'off');return p}
+function para(s,i,key){if(s[0]>='\ue020'&&s[0]<='\ue022'){const p=el('p','t '+{'\ue020':'ps ta','\ue021':'rs','\ue022':'ps'}[s[0]],text(s.slice(1),s[0]==='\ue020'));p.dataset.i=i;return p}const only=/^(<i>[^]*?<\/i>|<br>|\s|[.:])+$/.test(s),p=el('p','t'+(/^<i>[א-ת]{1,3}<\/i> /.test(s)?' ps':'')+(only?/^<i><b>[^<]*<\/b><\/i>$/.test(s)?' note sub':' note':''),text(s));p.dataset.i=i;if(key)p.classList.add('w',act(key)?'on':'off');return p}
 /* the line above each prayer: favourite, and the day it is fitted to */
+/* ---------- twice the verses and once the targum: by aliyah, all the verses, then all the targum, then Rashi ---------- */
+const PAR='בראשית|נח|לך לך|וירא|חיי שרה|תולדות|ויצא|וישלח|וישב|מקץ|ויגש|ויחי|שמות|וארא|בא|בשלח|יתרו|משפטים|תרומה|תצוה|כי תשא|ויקהל|פקודי|ויקרא|צו|שמיני|תזריע|מצורע|אחרי מות|קדושים|אמור|בהר|בחוקתי|במדבר|נשא|בהעלותך|שלח|קרח|חקת|בלק|פנחס|מטות|מסעי|דברים|ואתחנן|עקב|ראה|שופטים|כי תצא|כי תבוא|נצבים|וילך|האזינו|וזאת הברכה'.split('|'),ALN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שביעי'],HUM=[['בראשית',0,12],['שמות',12,23],['ויקרא',23,33],['במדבר',33,43],['דברים',43,54]];let T0=0;
+const CY=new Map();
+/* the portions of one Shabbat (day number), by the order of the Land of Israel */
+function portion(s){let a=s-1;for(;;a--){const h=heb(a);if(h.m===0&&h.d===22)break}if(!CY.has(a)){const pre=[],mid=[],late=[],tish=[],M=new Map(),off=[];let leap=false,s=a+1;while(wday(s)!==6)s++;
+ for(;;s+=7){const{m,d}=heb(s);if(m===5)leap=true;if(m===0&&d>=15&&d<=22&&s>a+30){off.push(s);M.set(s,[53]);if(heb(s+7).d>22||d===22)break;continue}if(m===0&&d>22&&s>a+30)break;if(m===7&&d>=15&&d<=21||m===9&&d===6||m===0&&(d<3||d===10)&&s>a+30){off.push(s);continue}(m===0&&s>a+30?tish:m===11&&d>9||m===12?late:m>7||m===7&&d>21?mid:pre).push(s)}
+ let p=0;const lay=(L,end,pairs)=>{const need=end-p-L.length,J=pairs.filter(x=>x>=p).slice(0,Math.max(0,need));for(const s of L){const j=J.includes(p);M.set(s,j?[p,p+1]:[p]);p+=j?2:1}};
+ lay(pre,leap?pre.length:25,[21]);lay(mid,44,[41,26,28,31]);lay(late,tish.length>1?51:52,[50]);lay(tish,53,[]);for(const s of off)if(!M.has(s)){let k=s+7;while(!M.has(k)&&k<s+30)k+=7;M.set(s,M.get(k)||[53])}CY.set(a,M)}return CY.get(a).get(s)||[53]}
+const thisWeek=n=>portion(n+6-wday(n)),weekName=n=>'פרשת '+thisWeek(n).map(i=>PAR[i]).join(' ו');
+const HB={};function humash(b){return HB[b]=HB[b]||fetch('torah/'+b+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete HB[b];throw e})}
+/* makes the sections of one aliyah when it is first opened */
+function torah(n){const g=n-T0,i=Math.floor(g/7),b=HUM.findIndex(h=>i<h[2]);cur=-1;setBar(P[n][0]);$('chips').hidden=true;$('roll').hidden=true;$('main').dataset.p='';$('main').replaceChildren(el('p','lead','הפרשה נטענת...'));
+ humash(b).then(B=>{const[ref,mk,tg,rs]=B[i-HUM[b][1]][1][g%7],k=1e5+g*10,S=[];const add=(j,t,x)=>{D.s[k+j]=[t,x];S.push(k+j)};add(0,U.twice?'מקרא, פעם ראשונה':'מקרא',mk);if(U.twice)add(1,'מקרא, פעם שנייה',mk);add(2,'תרגום אונקלוס',tg.map(s=>'\ue022'+s));if(rs.length)add(3,'רש״י',rs.map(s=>'\ue021'+s));P[n][1]=S;P[n][4]=ref;if(location.hash.startsWith('#p'+n))route()}).catch(()=>{$('main').replaceChildren(el('p','lead','הפרשה לא נטענה. צריך אינטרנט בפעם הראשונה שפותחים אותה.'))})}
+function parasha(x){T=null;cur='r';setBar('שניים מקרא ואחד תרגום');cur=-1;$('chips').hidden=true;$('roll').hidden=true;const m=$('main'),hn=hebNow(),wk=thisWeek(hn),L=x?[+x]:wk,now=!x||wk.includes(+x),w=wday(hn),q=el('div','quick');if(!PAR[L[0]])return go('parasha');m.dataset.p='';m.replaceChildren(el('p','lead',now?'פרשת השבוע':'פרשה שבחרת'),el('h2','ptitle',L.map(i=>PAR[i]).join(' ו')));
+ if(now){const t=wk.length>1?[2*w,2*w+1]:[w];t.forEach(j=>{const i=wk[Math.floor(j/7)];q.append(link((w===6?'לשבת: ':'ליום '+WD[w]+': ')+(wk.length>1?PAR[i]+', ':'')+ALN[j%7],wk.length>1?'השבוע שתי עליות ליום':'עלייה אחת ליום','p'+(T0+i*7+j%7)))});m.append(q)}
+ L.forEach(i=>{const d=el('div','grp'),r=el('div','grid');d.append(el('h2','',L.length>1?PAR[i]:'העליות'));ALN.forEach((a,j)=>r.append(link(a,'','p'+(T0+i*7+j))));d.append(r);m.append(d)});
+ const c=el('label','city','להציג את המקרא פעמיים ברצף '),k=el('input');k.type='checkbox';k.id='twice';k.checked=U.twice;k.onchange=()=>{U.twice=k.checked;store.set('ui',U);for(let i=T0;i<P.length;i++)P[i][1]=null};c.append(k);m.append(c,el('p','lead sm','בכל עלייה: כל הפסוקים, אחריהם כל התרגום, ואחריו רש״י.'));
+ HUM.forEach(([n,a,b])=>{const d=el('div','grp'),r=el('div','nums wide');d.append(el('h2','','חומש '+n));for(let i=a;i<b;i++)r.append(link(PAR[i],'','parasha-'+i,wk.includes(i)?'on':''));d.append(r);m.append(d)});
+ m.append(el('div','foot','מקרא: מקרא על פי המסורה, CC BY-SA. תרגום אונקלוס: תורת אמת. רש״י: מהדורת רוזנבאום וזילברמן, 1929 עד 1934. שניהם נחלת הכלל. הכול דרך ספריא, עם תוספת סימנים. החלוקה לעליות לפי ספריא.'));scrollTo(0,0)}
 function headOf(n,days){const[name,secs]=P[n],d=el('div','ptop'),b=el('button','fav'),w=()=>{const on=FAV.includes(name);b.innerHTML=STAR+(on?'במועדפים':'הוספה למועדפים');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};w();b.onclick=()=>{FAV=FAV.includes(name)?FAV.filter(x=>x!==name):FAV.concat(name);store.set('fav',FAV);w();side()};d.append(b);
  if(U.today&&secs.some(k=>D.w[k]||D.s[k][1].some(s=>s.includes('<q k')))){const f=T[0],e=el('div','fit',`<span>מותאם ל${dayName(days[0],NIGHT.test(name))}<small>${[...new Set(T.flatMap(extras))].concat(f.horef?'חורף':'קיץ').join(' · ')}</small></span>`),a=el('button','','להציג הכול');a.onclick=()=>{const k=place(),on=$('main').classList.toggle('all');a.textContent=on?'רק מה שאומרים':'להציג הכול';back(k)};e.append(a);d.append(e)}return d}
 function prayer(n,at){const same=cur===n&&$('main').dataset.p===String(n)&&$('main').dataset.t===dayOf(P[n][0],P[n][2])+'|'+U.city+U.today;cur=n;const[name,secs,group]=P[n],m=$('main');setBar(name);$('roll').hidden=false;const days=dayOf(name,group),tk=days+'|'+U.city+U.today;T=days.map(facts);
@@ -99,7 +118,7 @@ function prayer(n,at){const same=cur===n&&$('main').dataset.p===String(n)&&$('ma
 let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?70:125;let s=null;for(const x of document.querySelectorAll('.sec')){if(x.getBoundingClientRect().top<=top+30)s=x;else break}
  if(!s)s=document.querySelector('.sec');if(!s)return;const k=s.dataset.k;document.querySelectorAll('#chips button').forEach(b=>{const on=b.dataset.k===k;if(on&&!b.classList.contains('on'))$('chips').scrollTo({left:b.offsetLeft-$('chips').clientWidth/2+b.offsetWidth/2,behavior:'smooth'});b.classList.toggle('on',on)});
  if(!track.t)track.t=setTimeout(keepPlace,400)})}
-function keepPlace(){track.t=0;if(cur<0||!P[cur])return;const k=place(),y=store.get('pos',{}),n=P[cur][0];if(scrollY<60||!k)delete y[n];else y[n]=[+k[0],+k[1]];store.set('pos',y);if(!P[cur][3])store.set('lastp',n)}
+function keepPlace(){track.t=0;if(cur<0||!P[cur])return;const k=place(),y=store.get('pos',{}),n=P[cur][0];if(scrollY<60||!k)delete y[n];else y[n]=[+k[0],+k[1]];store.set('pos',y);if(!P[cur][3]||P[cur][3]==='tor')store.set('lastp',n)}
 addEventListener('scroll',track,{passive:true});
 
 /* ---------- search: by word or by the name of a prayer, with or without vowels ---------- */
@@ -107,6 +126,7 @@ const FIN={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},norm=s=>plain(s).replace(/[�
 let X=null,words='';
 function index(){if(X)return;X=[];const seen=new Set();P.forEach(([n,secs,,hid],p)=>!hid&&secs.forEach(k=>!seen.has(k)&&seen.add(k)&&D.s[k][1].forEach((s,i)=>{const t=' '+norm(s).trim()+' ';X.push([p,k,i,t,null])})))}
 function find(q){index();const w=norm(q).trim(),out={names:[],hits:[],loose:false};if(w.length<2)return out;const nm=s=>loose(norm(s.replace(/["״]/g,'')).trim()),ws=nm(q).split(' '),all=n=>{n=nm(n);return ws.every(x=>x.length>1&&n.includes(x))};
+ PAR.forEach((n,i)=>{const t=' פרשת '+n;if(norm(t).includes(w)||norm(' שניים מקרא ואחד תרגום '+n).includes(w)&&(w.length>5||i===0))out.names.push(['פרשת '+n,'parasha-'+i,'שניים מקרא ואחד תרגום'])});if(out.names.length>8)out.names=[['שניים מקרא ואחד תרגום','parasha','פרשת השבוע']];
  P.forEach((p,i)=>{if(p[3])return;if((' '+norm(p[0])).includes(' '+w)||norm(p[0]).includes(w)||all(p[0]))out.names.push([p[0],'p'+i,p[2]]);p[1].forEach(k=>{if(p[1].length>1&&norm(D.s[k][0]).length>3&&(' '+norm(D.s[k][0])).includes(w))out.names.push([D.s[k][0],`p${i}-${k}-0`,p[0]])})});
  const whole=X.filter(x=>x[3].includes(' '+w+' ')),part=X.filter(x=>!x[3].includes(' '+w+' ')&&x[3].includes(w));out.hits=whole.concat(part);
  if(!out.hits.length){const v=loose(w);if(v.length>1){out.hits=X.filter(x=>(x[4]=x[4]||loose(x[3])).includes(v));out.loose=true}}
@@ -148,7 +168,7 @@ function closeAll(){$('side').classList.remove('open');$('shade').hidden=true;$(
 $('menu').onclick=()=>{$('side').classList.add('open');$('shade').hidden=false;const o=$('list').querySelector('.on');if(o)o.scrollIntoView({block:'center'})};$('sideClose').onclick=$('shade').onclick=closeAll;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 
-function side(){const L=$('list');L.replaceChildren();const b=(t,to,id)=>{const x=el('button');x.textContent=t;x.dataset.p=id;x.onclick=()=>go(to);L.append(x)};b('דף הבית','',-1);b('זמני היום','zmanim','z');b('תהילים להיום','tehilim','t');
+function side(){const L=$('list');L.replaceChildren();const b=(t,to,id)=>{const x=el('button');x.textContent=t;x.dataset.p=id;x.onclick=()=>go(to);L.append(x)};b('דף הבית','',-1);b('זמני היום','zmanim','z');b('תהילים להיום','tehilim','t');b('שניים מקרא ואחד תרגום','parasha','r');
  const fv=FAV.filter(n=>P.some(p=>p[0]===n));if(fv.length){L.append(el('h3','','המועדפים שלי'));fv.forEach(n=>b(n,at(n),at(n).slice(1)))}let g='';P.forEach((p,i)=>{if(p[3])return;if(p[2]!==g){g=p[2];L.append(el('h3','',g))}b(p[0],'p'+i,i)});L.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.p===String(cur)))}
 
 /* ---------- slow scrolling by itself ---------- */
@@ -166,7 +186,7 @@ document.addEventListener('visibilitychange',()=>{keep();if(document.hidden){kee
 if('scrollRestoration'in history)history.scrollRestoration='manual';
 $('main').append(el('p','','הסידור נטען...'));
 fetch('siddur.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;d.menu.forEach(([g,L])=>L.forEach(([n,s])=>P.push([n,s,g])));
- d.month.forEach((s,i)=>P.push(['תהילים ל'+GEM(i+1)+' בחודש',s,'תהילים',1]));d.week.forEach((s,i)=>P.push(['תהילים ליום '+WD[i],s,'תהילים',2]));side();
+ d.month.forEach((s,i)=>P.push(['תהילים ל'+GEM(i+1)+' בחודש',s,'תהילים',1]));d.week.forEach((s,i)=>P.push(['תהילים ליום '+WD[i],s,'תהילים',2]));T0=P.length;PAR.forEach(n=>ALN.forEach(a=>P.push(['פרשת '+n+', '+a,null,'פרשת השבוע','tor'])));side();
  const F=U.taam?'Noto':U.font==='David'?'David L':U.font,ready=Promise.all(['Frank',F].flatMap(f=>[document.fonts.load(`20px "${f}"`,'אָ'),document.fonts.load(`700 20px "${f}"`,'אָ')])).catch(()=>{});
  return Promise.race([ready,new Promise(r=>setTimeout(r,2500))]).then(()=>{addEventListener('hashchange',route);route()})}).catch(e=>{console.error(e);$('main').replaceChildren(el('p','','הסידור לא נטען. בדקו את החיבור ורעננו את הדף.'))});
-if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(async()=>{/* keeps the Torah for use without a connection */for(let i=0;i<5;i++)if(!await caches.match('torah/'+i+'.json'))await fetch('torah/'+i+'.json')},9000)).catch(()=>{});
