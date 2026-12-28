@@ -12,7 +12,7 @@ PID=$(again adb shell pidof $P | tr -d '\r'); echo "pid $PID"
 again adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
 npm i --no-save --silent ws@8.18.0
 R=0; timeout 330 node android/check.js || R=1
-timeout 20 adb shell cmd statusbar expand-notifications; sleep 4; shot 2-reminders; timeout 20 adb shell cmd statusbar collapse
+timeout 20 adb shell cmd uimode night yes; sleep 3; timeout 20 adb shell cmd statusbar expand-notifications; sleep 4; shot 2-reminders; timeout 20 adb shell cmd statusbar collapse
 again adb shell am start -W -n $P/.MainActivity --es go moon; sleep 6; shot 3-moon
 again adb shell am start -W -n $P/.MainActivity --es go letter; sleep 6; shot 5-letter
 # the siddur with no internet
