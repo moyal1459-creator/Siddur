@@ -1,0 +1,65 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.siddur.edothamizrach/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.siddur.edothamizrach/.MainActivity
+TotalTime: 3617
+WaitTime: 3667
+Complete
+/sdcard/s.png: 1 file pulled, 0 skipped. 72.0 MB/s (393829 bytes in 0.005s)
+pid 3623
+9222
+https://moyal1459-creator.github.io/Siddur/ Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+PASS siddur opened
+PASS list ready
+PASS Sunday reminder in the list
+PASS notifications allowed
+PASS next reminder is in the clock
+
+PASS first popped up with the app in the background
+PASS second not early
+PASS second followed by itself
+set 1
+PASS waits while the phone is locked
+PASS the opening was noticed and the watch ended
+PASS not at once
+PASS came after the time passed
+PASS no second watch
+Night mode: yes
+/sdcard/s.png: 1 file pulled, 0 skipped. 61.8 MB/s (144916 bytes in 0.002s)
+Starting: Intent { cmp=com.siddur.edothamizrach/.MainActivity (has extras) }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+LaunchState: HOT
+Activity: com.siddur.edothamizrach/.MainActivity
+TotalTime: 684
+WaitTime: 724
+Complete
+/sdcard/s.png: 1 file pulled, 0 skipped. 129.2 MB/s (357584 bytes in 0.003s)
+Starting: Intent { cmp=com.siddur.edothamizrach/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.siddur.edothamizrach/.MainActivity
+TotalTime: 0
+WaitTime: 5
+Complete
+/sdcard/s.png: 1 file pulled, 0 skipped. 62.6 MB/s (335221 bytes in 0.005s)
+Starting: Intent { cmp=com.siddur.edothamizrach/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.siddur.edothamizrach/.MainActivity
+TotalTime: 1584
+WaitTime: 1595
+Complete
+/sdcard/s.png: 1 file pulled, 0 skipped. 125.6 MB/s (574682 bytes in 0.004s)
+Performing Streamed Install
+Success
+PASS clock set after an update
+PASS clock set after the phone was turned off and on
+12-28 10:29:11.121   351   351 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-28 10:29:11.127   351   351 I AndroidRuntime: Using default boot image
+12-28 10:29:11.127   351   351 I AndroidRuntime: Leaving lock profiling enabled
+12-28 10:29:17.646   793   793 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-28 10:29:20.159   546   838 E JavaBinder: *** Uncaught remote exception! Exceptions are not yet supported across processes. Client PID 904 UID 1001.
