@@ -45,7 +45,14 @@ function facts(n){const id=n+U.city;if(FC.has(id))return FC.get(id);const{d,m,y,
  f.yt=f.rh||is(0,10)||is(0,15)||f.atzeret||is(7,15)||is(7,21)||f.shavuot;f.shabbat=w===6;f.fri=w===5;
  f.gd=is(0,3)&&w!==6||is(0,4)&&w===0;f.tevet=is(3,10);f.gdl=f.gd||f.tevet;f.tamuz=is(10,17)&&w!==6||is(10,18)&&w===0;f.av9=is(11,9)&&w!==6||is(11,10)&&w===0;f.esther=is(6,13)&&w!==6||is(6,11)&&w===4;f.fast=f.gdl||f.tamuz||f.av9||f.esther;
  f.motzash=w===0;f.omer=is(7,16,30)?d-15:m===8?d+15:is(9,1,5)?d+44:0;
- f.horef=is(0,22,30)||m>0&&m<7||is(7,1,15);f.kayitz=!f.horef;f.matar=is(1,7,30)||m>1&&m<7||is(7,1,14);f.tal=!f.matar;FC.set(id,f);f.mz=f.motzash||!!heb&&ytim(n-1);return f}
+ f.horef=is(0,22,30)||m>0&&m<7||is(7,1,15);f.kayitz=!f.horef;f.matar=is(1,7,30)||m>1&&m<7||is(7,1,14);f.tal=!f.matar;FC.set(id,f);f.mz=f.motzash||!!heb&&ytim(n-1);
+ f.yk=is(0,10);f.mt=w===1||w===4;f.musaf=f.shabbat||f.rc||f.yt||f.hm;f.kt=f.mt||f.musaf||f.chanuka>0||f.purim||f.fast;f.fh=f.chanuka>0||f.sukkot||f.atzeret||f.shavuot||is(7,15);for(let k=1;k<8;k++)f['s'+k]=is(0,14+k);
+ /* no Tachanun: in Shacharit, in Mincha (also on the eve, but not before the eves of Rosh Hashana and Yom Kippur), and in Mincha of Shabbat as if it were a weekday */
+ const nt=quiet(n),eve=quiet(n+1)&&!is(12,28)&&!is(0,8);f.nts=nt||eve;f.nt=nt||w===6;f.ntm=nt||eve||w>4;
+ f.mev=f.htam=f.htev=false;if(w===6)for(let k=1;k<8;k++){const h=heb(n+k);if(h.d===30||h.d===1&&h.m!==0)f.mev=true;if(h.m===10&&(h.d===17&&h.w!==6||h.d===18&&h.w===0))f.htam=true;if(h.m===3&&h.d===10)f.htev=true}
+ return f}
+const quiet=n=>{const{d,m,w}=heb(n),is=(M,a,b=a)=>m===M&&d>=a&&d<=b;for(let k=0;k<8;k++){const h=heb(n-k);if(h.m===2&&h.d===25)return true}
+ return d===30||d===1||is(0,1,2)||is(0,9,30)||is(4,15)||is(5,14,15)||is(6,14,15)||m===7||is(8,14)||is(8,18)||is(9,1,12)||is(11,9)||is(11,10)&&w===0||is(11,15)||is(12,29)};
 /* the blessing of the moon: from seven full days after the molad until the end of the night of the 15th; not on the nights of Shabbat and holidays, in Tishrei after Yom Kippur and in Av after the fast */
 const MOLAD=-2092590*DAY-6*36e5+5*36e5+204*1e4/3-(2*3600+20*60+56)*1e3,MONTH=(29*24+12)*36e5+793*1e4/3,moladOf=n=>{/* of the Hebrew month in which day n is */const d=heb(n).d;const t=(n-d+1)*DAY;return MOLAD+Math.round((t-MOLAD)/MONTH)*MONTH};
 const moonNight=k=>{const{d,m,w}=heb(k);if(d<7||d>15||w===6||ytim(k)||m===0&&d<11||m===11&&(d<10||d===10&&w===0))return 0;const from=Math.max(moladOf(k)+7*DAY,times(k-1).tzet);return from<times(k-1).mid?from:0};
@@ -68,13 +75,17 @@ const hebNow=()=>{const t=NOW(),n=dayNo(t);return t<times(n).set?n:n+1};
 /* which day a prayer belongs to: the evening prayer to the night that comes, the Shabbat prayers to the nearest Shabbat */
 function dayOf(name,group){const t=NOW(),n=dayNo(t),z=times(n),def=t<z.set?n:n+1;
  if(name==='מנחה')return[n];if(name==='ערבית'||name==='קריאת שמע שעל המיטה')return[t<z.alot?n:n+1];
- if(name==='הבדלה ומוצאי שבת')return[n+(6-wday(n))+1];if(group==='שבת'){const k=n+(6-wday(n));return[wday(n)===6&&t>z.set+36e5?k+7:k]}
+ const next=(a,ok)=>{for(let k=a;k<a+400;k++)if(ok(facts(k)))return k;return a};
+ /* the festival pages open on the coming festival, Hallel on the coming day of Hallel */
+ if(name==='שלוש רגלים')return[next(def,f=>f.pesach||f.shavuot||f.sukkot||f.atzeret||f.rh)];if(name==='ראש חודש והלל')return[next(def,f=>f.rc||f.fh||f.hm||f.pesach)];
+ if(name==='הדלקת נרות')return[next(t<z.tzet?n+1:n+2,f=>f.shabbat||f.yt)];
+ if(name==='הבדלה ומוצאי שבת')return[ytim(def-1)&&!ytim(def)&&wday(def)!==6?def:n+(6-wday(n))+1];if(group==='שבת'&&name!=='שיר השירים'&&ytim(def)&&wday(def)!==6)return[def];if(group==='שבת'){const k=n+(6-wday(n));return[wday(n)===6&&t>z.set+36e5?k+7:k]}
  if(/המזון|מעין/.test(name)&&t>z.set&&t<z.set+108e5)return[def,n];return[def]}
 let T=null;/* the facts the shown prayer is fitted to */
-const act=k=>!T||!U.today||k.split(',').some(x=>T.some(f=>x[0]==='!'?!f[x.slice(1)]:/^d\d$/.test(x)?f.w===+x[1]:/^o\d+$/.test(x)?!f.omer||f.omer===+x.slice(1):!!f[x]));
+const act=k=>!T||!U.today||k.split(',').some(a=>T.some(f=>a.split('&').every(x=>x[0]==='!'?!f[x.slice(1)]:/^d\d$/.test(x)?f.w===+x[1]:/^o\d+$/.test(x)?!f.omer||f.omer===+x.slice(1):!!f[x])));
 const NIGHT=/^(ערבית|קריאת שמע שעל המיטה|ערבית של שבת|קבלת שבת|ליל שבת וקידוש)$/;
 const WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-function extras(f){const o=[];if(f.rc)o.push('ראש חודש');if(f.chanuka)o.push('חנוכה, יום '+GEM(f.chanuka));if(f.purim)o.push('פורים');if(f.rh)o.push('ראש השנה');else if(f.aseret)o.push('עשרת ימי תשובה');if(f.hmp)o.push('חול המועד פסח');if(f.hr)o.push('הושענא רבה');else if(f.hms)o.push('חול המועד סוכות');if(f.fast)o.push(f.av9?'תשעה באב':'תענית');if(f.omer)o.push(f.omer+' לעומר');return o}
+function extras(f){const o=[];if(f.rc)o.push('ראש חודש');if(f.chanuka)o.push('חנוכה, יום '+GEM(f.chanuka));if(f.purim)o.push('פורים');if(f.rh)o.push('ראש השנה');else if(f.aseret)o.push('עשרת ימי תשובה');if(f.hmp)o.push('חול המועד פסח');if(f.hr)o.push('הושענא רבה');else if(f.hms)o.push('חול המועד סוכות');if(f.fast)o.push(f.av9?'תשעה באב':'תענית');if(f.yt&&!f.rh)o.push(f.yk?'יום כיפור':f.pesach?'פסח':f.shavuot?'שבועות':f.sukkot?'סוכות':'שמיני עצרת');if(!f.shabbat&&!f.yt&&cur>=0&&(P[cur][0]==='שחרית'&&f.nt||P[cur][0]==='מנחה'&&f.ntm))o.push('בלי תחנון');if(f.omer)o.push(f.omer+' לעומר');return o}
 const dayName=(n,night)=>{const f=facts(n);return(night?'ליל ':f.w===6?'':'יום ')+WD[f.w]+', '+hebDate(n)};
 
 /* ---------- pages ---------- */
@@ -174,15 +185,15 @@ $('main').addEventListener('contextmenu',e=>{if(e.pointerType!=='mouse'&&e.targe
 function headOf(n,days){const[name,secs]=P[n],d=el('div','ptop'),b=el('button','fav'),w=()=>{const on=FAV.includes(name);b.innerHTML=STAR+(on?'במועדפים':'הוספה למועדפים');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};w();b.onclick=()=>{favSet(name);w()};d.append(b);
  if(U.today&&secs.some(k=>D.w[k]||D.s[k][1].some(s=>s.includes('<q k')))){const f=T[0],e=el('div','fit',`<span>מותאם ל${dayName(days[0],NIGHT.test(name))}<small>${[...new Set(T.flatMap(extras))].concat(f.horef?'חורף':'קיץ').join(' · ')}</small></span>`),a=el('button','','להציג הכול');a.onclick=()=>{const k=place(),on=$('main').classList.toggle('all');a.textContent=on?'רק מה שאומרים':'להציג הכול';back(k)};e.append(a);d.append(e)}return d}
 function prayer(n,at){const same=cur===n&&$('main').dataset.p===String(n)&&$('main').dataset.t===dayOf(P[n][0],P[n][2])+'|'+U.city+U.today;cur=n;const[name,secs,group]=P[n],m=$('main');setBar(name);$('roll').hidden=false;const days=dayOf(name,group),tk=days+'|'+U.city+U.today;T=days.map(facts);
- if(!same){m.replaceChildren(headOf(n,days));m.dataset.p=n;m.dataset.t=tk;secs.forEach(k=>{const[t,x]=D.s[k],d=el('section','sec');d.dataset.k=k;const hd=el('h2','',t),pf=psStar(k);if(pf)hd.append(pf);d.append(hd);x.forEach((s,i)=>{if(i===0&&plain(s).trim()===t)return;d.append(para(s,i,(D.w[k]||{})[i]))});m.append(d)});
+ if(!same){m.replaceChildren(headOf(n,days));m.dataset.p=n;m.dataset.t=tk;secs.forEach(k=>{const[t,x]=D.s[k],d=el('section','sec');d.dataset.k=k;const hd=el('h2','',t),pf=psStar(k);if(pf)hd.append(pf);d.append(hd);x.forEach((s,i)=>{if(i===0&&plain(s).trim()===t)return;d.append(para(s,i,(D.w[k]||{})[i]))});if([...d.children].slice(1).every(e=>e.classList.contains('off')))d.classList.add('off','none');m.append(d)});
   ribbons();
   const nx=el('div','next');for(const[o,l]of[[n-1,'הקודם'],[n+1,'הבא']])if(P[o]&&P[o][3]===P[n][3]){const b=el('button','',`<small>${l}</small>${P[o][0]}`);b.onclick=()=>go('p'+o);nx.append(b)}m.append(nx);
-  const c=$('chips');c.replaceChildren();c.hidden=secs.length<2;secs.forEach(k=>{const b=el('button');b.textContent=D.s[k][0];b.dataset.k=k;b.onclick=()=>m.querySelector(`.sec[data-k="${k}"]`).scrollIntoView();c.append(b)})}
+  const c=$('chips');c.replaceChildren();c.hidden=secs.length<2;secs.forEach(k=>{const b=el('button');b.textContent=D.s[k][0];b.dataset.k=k;if(m.querySelector(`.sec[data-k="${k}"]`).classList.contains('none'))b.className='none';b.onclick=()=>m.querySelector(`.sec[data-k="${k}"]`).scrollIntoView();c.append(b)})}
  if(at){const p=m.querySelector(`.sec[data-k="${at[0]}"] [data-i="${at[1]}"]`)||m.querySelector(`.sec[data-k="${at[0]}"]`);if(p&&(p.classList.contains('off')||p.querySelector('.off'))){m.classList.add('all');const x=m.querySelector('.fit button');if(x)x.textContent='רק מה שאומרים'}found(p);return}
  clearFound();const y=store.get('pos',{})[name];scrollTo(0,0);if(y)document.fonts.ready.then(()=>{const p=m.querySelector(`.sec[data-k="${y[0]}"] [data-i="${y[1]}"]`);if(p&&cur===n)p.scrollIntoView()});track()}
 
 /* where the reader stands: remembered for each prayer, and shown in the section row */
-let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?70:125;let s=null;for(const x of document.querySelectorAll('.sec')){if(x.getBoundingClientRect().top<=top+30)s=x;else break}
+let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?70:125;let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=top+30)s=x;else break}
  if(!s)s=document.querySelector('.sec');if(!s)return;const k=s.dataset.k;document.querySelectorAll('#chips button').forEach(b=>{const on=b.dataset.k===k;if(on&&!b.classList.contains('on'))$('chips').scrollTo({left:b.offsetLeft-$('chips').clientWidth/2+b.offsetWidth/2,behavior:'smooth'});b.classList.toggle('on',on)});
  if(!track.t)track.t=setTimeout(keepPlace,400)})}
 function keepPlace(){track.t=0;if(cur<0||!P[cur])return;const k=place(),y=store.get('pos',{}),n=P[cur][0];if(scrollY<60||!k)delete y[n];else y[n]=[+k[0],+k[1]];store.set('pos',y);if(!P[cur][3]||P[cur][3]==='tor')store.set('lastp',n)}
@@ -270,7 +281,7 @@ const DR={on:false,y0:0,at:0,moved:false,f:0};
 const dragTop=()=>$('chips').hidden?78:136,dragLen=()=>Math.max(60,innerHeight-dragTop()-170),pageLen=()=>document.documentElement.scrollHeight-innerHeight;
 function dragPlace(){DR.f=0;const h=$('roll').hidden||pageLen()<innerHeight*.6;$('drag').hidden=h;if(h||DR.on)return;$('drag').style.transform=`translateY(${dragTop()+dragLen()*Math.min(1,Math.max(0,scrollY/pageLen()))}px)`}
 const dragSoon=()=>{if(!DR.f)DR.f=requestAnimationFrame(dragPlace)};addEventListener('scroll',dragSoon,{passive:true});addEventListener('resize',dragSoon);
-const headLine=()=>$('chips').hidden?70:125,secNow=()=>{let s=null;for(const x of document.querySelectorAll('.sec')){if(x.getBoundingClientRect().top<=headLine()+30)s=x;else break}return s};
+const headLine=()=>$('chips').hidden?70:125,secNow=()=>{let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=headLine()+30)s=x;else break}return s};
 function toStart(){const s=secNow();if(!s)return scrollTo(0,0);const L=[...document.querySelectorAll('.sec')],i=L.indexOf(s),top=x=>x.getBoundingClientRect().top+scrollY-headLine();/* already at the start: one section back */
  if(scrollY-top(s)>40)scrollTo(0,top(s));else if(i>0)scrollTo(0,top(L[i-1]));else scrollTo(0,0)}
 $('up').addEventListener('pointerdown',e=>{if(e.button)return;rollStop();DR.on=true;DR.moved=false;DR.y0=e.clientY;DR.at=$('drag').getBoundingClientRect().top;$('up').setPointerCapture(e.pointerId);e.preventDefault()});
