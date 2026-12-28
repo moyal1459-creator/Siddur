@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">סידור עדות המזרח</string>
-    <string name="channel">ברכת הלבנה וספירת העומר</string>
+    <string name="channel">תזכורות</string>
+    <string name="quiet">המתנה שקטה בבוקר יום ראשון</string>
+    <string name="watching">התזכורת של יום ראשון תגיע שעה אחרי שתפתח את הטלפון</string>
     <color name="night">#0C0A07</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>

@@ -89,12 +89,13 @@ public class MainActivity extends ComponentActivity {
 
     private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/Siddur"); }
     private void outside(Uri u) { try { if ("https".equals(u.getScheme())) startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* no browser */ } }
-    private static String target(Intent i) { String g = i == null ? null : i.getStringExtra("go"); return "moon".equals(g) || "omer".equals(g) ? "#r-" + g : ""; }
+    private static String target(Intent i) { String g = i == null ? null : i.getStringExtra("go"); return "moon".equals(g) || "omer".equals(g) || "letter".equals(g) ? "#r-" + g : ""; }
     private boolean allowed() { return getSystemService(NotificationManager.class).areNotificationsEnabled(); }
 
     /** what the siddur may ask of the phone */
     private class Phone {
         @JavascriptInterface public void set(String list) { try { Ring.save(getApplicationContext(), list); } catch (Exception e) { android.util.Log.e("Ring", "save", e); } }
+        @JavascriptInterface public int version() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public boolean allowed() { return MainActivity.this.allowed(); }
         @JavascriptInterface public void test() { runOnUiThread(() -> { if (!MainActivity.this.allowed()) { ask(); return; } Ring.show(MainActivity.this, "test", "תזכורת לניסיון", "ככה ייראו התזכורות לברכת הלבנה ולספירת העומר.", "moon"); }); }
         @JavascriptInterface public void ask() {
