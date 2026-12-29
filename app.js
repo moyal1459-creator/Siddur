@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElem
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('sid:'+k));return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('sid:'+k,JSON.stringify(v))}catch(e){}}};
 const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 $('menu').innerHTML=I('<path d="M4 6h16M4 12h16M4 18h16"/>');$('find').innerHTML=I('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>'.replace(/\.500/g,'.5'));$('sideClose').innerHTML=$('qClose').innerHTML=I('<path d="M6 6l12 12M18 6L6 18"/>');
-let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,rmoon:true,romer:true,rweek:true,perek:'כז',city:'ירושלים',sp:6},store.get('ui',{}));
+let U=Object.assign({theme:'auto',fs:25,font:'Frank',taam:false,na:true,kk:true,mil:true,today:true,kav:false,rmoon:true,romer:true,rweek:true,perek:'כז',rday:true,hour:6,city:'ירושלים',sp:6},store.get('ui',{}));
 let D=null,P=[],cur=-1; /* P: all prayers in one row, [name, sections, group, hidden] */
 let FAV=store.get('fav',[]);
 
@@ -59,6 +59,25 @@ const moonNight=k=>{const{d,m,w}=heb(k);if(d<7||d>15||w===6||ytim(k)||m===0&&d<1
 function moon(n){let k=n;while(heb(k).d>15||heb(k).d<7)k++;for(let j=0;j<40;j++){let a=k;while(heb(a).d>1)a--;let first=0,best=0,last=0;for(let i=a+5;i<a+16&&heb(i).d<16&&heb(i).m===heb(a).m;i++)if(moonNight(i)){first=first||i;last=i;if(!best&&heb(i).w===0)best=i}if(last>=n&&first)return{first,best:best||first,last,from:moonNight(first),at:moonNight(best||first)};k=a+36;while(heb(k).d<7||heb(k).d>15)k++}return null}
 /* ---------- reminders for the phone. the Android app takes this list and rings by itself, also with no internet ---------- */
 const OM=n=>{const w=n/7|0,d=n%7,W=['','שבוע אחד','שני שבועות','שלושה שבועות','ארבעה שבועות','חמישה שבועות','שישה שבועות','שבעה שבועות'],Q=['','יום אחד','שני ימים','שלושה ימים','ארבעה ימים','חמישה ימים','שישה ימים'];return w?W[w]+(d?' ו'+Q[d]:''):''};
+/* what the date changes in the prayers of day n: [key, name, lines]. an ordinary Shabbat is not a change */
+const MN=h=>h.m===6&&h.two?'אדר ב׳':MONH[h.m];
+function change(n){const f=facts(n),{d,m,w}=f,K=[],N=[],L=[],sh=w===6,add=(k,name)=>{K.push(k);if(name)N.push(name)},is=(M,a,b=a)=>m===M&&d>=a&&d<=b;
+ if(f.yt){const t=f.rh?'ראש השנה':f.yk?'יום כיפור':is(0,15)?'סוכות':f.atzeret?'שמיני עצרת ושמחת תורה':is(7,15)?'פסח':is(7,21)?'שביעי של פסח':'שבועות';add(t,t);L.push('מתפללים את תפילות החג, עם מוסף');if(!f.rh&&!f.yk)L.push(is(7,21)?'חצי הלל':'הלל שלם');if(f.atzeret)L.push('ממוסף: ״משיב הרוח ומוריד הגשם״');if(is(7,15))L.push('ממוסף: ״מוריד הטל״');return{K,N,L}}
+ if(f.rc)add('rc','ראש חודש '+MN(d===30?heb(n+1):f));if(f.chanuka)add('ch','חנוכה, יום '+GEM(f.chanuka));if(f.purim)add('pu',U.city==='ירושלים'?'פורים בירושלים':'פורים');
+ if(f.hr)add('hr','הושענא רבה');else if(f.hm)add('hm','חול המועד '+(f.hmp?'פסח':'סוכות'));
+ if(f.fast)add('fast',f.av9?'תשעה באב':f.gd?'צום גדליה':f.tevet?'עשרה בטבת':f.tamuz?'צום י״ז בתמוז':'תענית אסתר');if(f.aseret)add('as',f.fast||d===9?'':'עשרת ימי תשובה');if(is(0,9))add('ek','ערב יום כיפור');
+ if(f.rc||f.hm)L.push('״יעלה ויבוא״ בעמידה ובברכת המזון');if(f.chanuka||f.purim)L.push('״על הניסים״ בעמידה ובברכת המזון');if(f.aseret)L.push('בעמידה: ״המלך הקדוש״, ״המלך המשפט״ ותוספות עשרת ימי תשובה');
+ if(f.fast)L.push(f.av9?'״נחם״ ו״עננו״ בעמידה, וקינות':'״עננו״ בעמידה, וסליחות');
+ if(f.chanuka||f.hms)L.push('הלל שלם');else if(f.rc||f.hmp)L.push('חצי הלל');if(f.hr)L.push('סדר הושענות');
+ if(f.purim&&!sh)L.push('מגילת אסתר, בערב ובבוקר');if(!sh&&(f.rc||f.hm||f.chanuka||f.purim||f.fast))L.push('קריאת התורה');if(f.rc||f.hm)L.push(sh&&f.rc?'מוסף של שבת וראש חודש, ״אתה יצרת״':'מוסף');if(is(0,9))L.push('במנחה: וידוי בסוף העמידה');
+ if(f.av9)L.push(`הצום: מאתמול בשקיעה, ${clock.format(times(n-1).set)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);else if(f.fast)L.push(`הצום: מעלות השחר, ${clock.format(times(n).alot)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);
+ if(is(7,16)){add('tal','');L.push('מעכשיו: ״ברכנו״ במקום ״ברך עלינו״','ממשיכים ״מוריד הטל״')}
+ if(is(0,23)){add('rain','אחרי החג');L.push('ממשיכים ״משיב הרוח ומוריד הגשם״')}
+ if(is(1,7)&&!sh||is(1,8)&&w===0){add('matar','שאלת גשמים');L.push('מעכשיו: ״ברך עלינו״ במקום ״ברכנו״, בעמידה של חול')}
+ if(is(12,2)&&!sh||is(12,3)&&w===0){add('sel','מתחילים סליחות');L.push('סליחות בכל יום חול עד יום כיפור')}
+ if(!sh){const q=quiet(n),long=k=>[1,2,3,4,5].every(i=>quiet(k-i));if(q){const one=is(4,15)?'ט״ו בשבט':is(5,14)?'פורים קטן':is(5,15)?'שושן פורים קטן':is(6,14,15)?(d===14?'פורים בערי הפרזות':'שושן פורים'):is(8,14)?'פסח שני':is(8,18)?'ל״ג בעומר':is(11,15)?'ט״ו באב':is(12,29)?'ערב ראש השנה':'';if(one&&!f.purim)add('q'+d,one);if(K.length)L.push(is(7,1)?'בלי תחנון, מהיום ועד סוף ניסן':is(9,1)?'בלי תחנון, מהיום ועד י״ב בסיוון':is(0,9)||is(0,23)?'בלי תחנון, עד סוף תשרי':'בלי תחנון')}
+  else if(long(n)||w===0&&long(n-1)&&!quiet(n-1)){add('back','חוזרים לומר תחנון');L.push('מהיום אומרים שוב תחנון')}}
+ return K.length?{K,N,L}:null}
 /* no ringing on Shabbat or a holiday: whatever falls then comes 25 minutes before the candles */
 function ringAt(t){let n=dayNo(t);const holy=k=>heb(k).w===6||ytim(k),inside=t<times(n).set?holy(n)&&n:holy(n+1)?n+1:holy(n)&&t<times(n).tzet+20*6e4?n:0;if(!inside)return t;let a=inside;while(holy(a-1))a--;return times(a-1).set-65*6e4}
 function reminders(from=NOW(),days=400){const o=[],n0=dayNo(from),holy=k=>heb(k).w===6||ytim(k),add=(t,id,a,b,go)=>{const at=ringAt(t);if(at>from)o.push({t:Math.round(at),id,a,b,go})},T=k=>holy(k-1)?times(k-1).set+40*6e4:times(k-1).tzet;/* the evening on which day k begins */
@@ -69,6 +88,10 @@ function reminders(from=NOW(),days=400){const o=[],n0=dayNo(from),holy=k=>heb(k)
  if(U.romer)for(let n=n0;n<n0+days;n++){const f=facts(n+1);if(!f.omer)continue;const t=T(n+1),x=OM(f.omer);add(t,'o'+(n+1),ringAt(t)===t?'ספירת העומר':'ספירת העומר, הערב אחרי צאת הכוכבים',`הלילה סופרים ${f.omer===1?'יום אחד':f.omer===2?'שני ימים':f.omer+(f.omer<11?' ימים':' יום')} לעומר${x?', שהם '+x:''}.`,'omer')}
  /* Sundays: an hour after the phone is first opened, from four in the morning until sunset. the app itself watches for the opening */
  if(U.rweek&&weekly())for(let n=n0;n<n0+days;n++){if(wday(n)!==0||holy(n))continue;const z=times(n),[h,m]=clock.format(z.noon).split(':'),t=Math.floor(z.noon/6e4)*6e4-(h*60+ +m-240)*6e4;if(z.set>from)o.push({t,end:Math.round(z.set),after:36e5,id:'s'+n,a:'איגרת הרמב״ן ופרק '+PRK(U.perek),b:`יום ראשון היום. לחיצה כאן פותחת את האיגרת, ואחריה פרק ${PRK(U.perek)} בתהילים.`,go:'letter'})}
+ /* days that change the prayers: at noon the day before, in time for Mincha, and in the morning. a run of days is announced once, and again only when something is added */
+ if(U.rday)for(let n=n0;n<n0+days;n++){const c=change(n);if(!c)continue;const p=change(n-1),at=(k,h)=>{const z=times(k).noon,[H,M]=clock.format(z).split(':');return Math.round(z/6e4)*6e4-(H*60+ +M-h*60)*6e4},f=facts(n),name=c.N.join(', '),L=c.L.map(x=>'• '+x).join('\n'),was=p?p.K:[];
+  if(c.K.some(k=>k!=='rain'&&!was.includes(k))){const h=holy(n-1),day=(f.w===6?'':'יום ')+WD[f.w];add(at(n-1,12),'e'+n,(h?day:'מחר')+': '+name,(c.K.every(k=>/^(fast|sel|back|q\d+)$/.test(k))&&!f.av9?'':`מתחילים כבר בערבית, ${h?'אור ל'+day:'הערב'}.\n`)+(f.av9?L.replace('מאתמול בשקיעה','מהערב בשקיעה'):L).replace(/מעכשיו/g,'מהערבית').replace(/מהיום/g,h?'מ'+day:'ממחר')+(facts(n-1).nts&&!quiet(n-1)&&wday(n-1)<5&&!h?'\n• כבר במנחה של היום אין תחנון':''),'')}
+  if(!holy(n))add(at(n,U.hour),'a'+n,'היום: '+name,L,'')}
  return o.sort((a,b)=>a.t-b.t)}
 const weekly=()=>{try{return!!window.Phone&&Phone.version()>2}catch(e){return false}},PRK=t=>t.replace(/^[א-ת]+/,w=>w.length>1?w.slice(0,-1)+'״'+w.slice(-1):w+'׳'),LETTER='איגרת הרמב״ן והפרק שלי';
 const psalms=()=>P.filter(p=>p[0].startsWith('תהילים, ספר')).flatMap(p=>p[1]),setPerek=()=>{const L=psalms(),k=L.find(k=>D.s[k][0]===U.perek)||L[26];P.find(p=>p[0]===LETTER)[1]=[D.s.findIndex(s=>s[0]==='איגרת הרמב״ן'),k]};
@@ -260,6 +283,7 @@ function sheet(){rollStop();const s=$('set'),st=s.hidden?0:s.scrollTop;s.replace
  sw('today','רק מה שאומרים היום','מסתיר קטעים שלא שייכים ליום הזה',again);sw('na','הבדלה בין שווא נע לנח','כשזה כבוי, כל השוואים עגולים',redo);sw('kk','קמץ קטן','קמץ שקוראים כמו חולם, כמו בחוכמה',again);sw('mil','הטעמה, מלעיל ומלרע','קו קטן ליד ההברה המודגשת, במלעיל, ובמלרע שקל לטעות בו. לפי הטעמים, התנ״ך והסידור המודפס. לא מוצג יחד עם טעמי המקרא',again);sw('taam','טעמי המקרא','בפסוקים, כמו קריאת שמע ותהילים',again);sw('kav','ניקוד השם לפי הכוונות','כפי שמופיע במקור, בעמידה',again);
  if(window.Phone){s.append(el('h3','','תזכורות בטלפון'));if(!Phone.allowed()){const b=el('button','near','לאשר תזכורות בטלפון');b.onclick=()=>{Phone.ask();closeAll()};s.append(b)}
   const save=()=>{store.set('ui',U);syncRing()};sw('rmoon','ברכת הלבנה','כשמתחיל הזמן, ערב לפני, ובמוצאי שבת המתאים',save);sw('romer','ספירת העומר','כל ערב בצאת הכוכבים. בערב שבת וחג, לפני הדלקת נרות',save);if(weekly()){sw('rweek','איגרת הרמב״ן והפרק שלי','ביום ראשון, שעה אחרי שפותחים את הטלפון בבוקר',save);const l=el('div','city'),lb=el('label','','הפרק שלי בתהילים'),e=el('select');lb.htmlFor=e.id='perek';psalms().forEach(k=>{const o=el('option');o.value=D.s[k][0];o.textContent=PRK(o.value);e.append(o)});e.value=U.perek;e.onchange=()=>{U.perek=e.value;setPerek();save()};l.append(lb,e);s.append(l)}
+  sw('rday','ימים שמשנים את התפילה','ראש חודש, חנוכה, צומות, חגים ועוד: יום לפני בצהריים, ובבוקר של אותו יום',save);{const l=el('div','city'),lb=el('label','','ההודעה של הבוקר בשעה'),e=el('select');lb.htmlFor=e.id='hour';for(let h=4.5;h<=9;h+=.5){const o=el('option');o.value=h;o.textContent=(h|0)+(h%1?':30':':00');e.append(o)}e.value=U.hour;e.onchange=()=>{U.hour=+e.value;save()};l.append(lb,e);s.append(l)}
   const b=el('button','near','לשלוח תזכורת לניסיון');b.onclick=()=>Phone.test();s.append(b)}
  s.append(city(()=>{FC.clear();again();if(cur<0)route();sheet();syncRing()}));s.hidden=false;$('shade').hidden=false;s.scrollTop=st}
 function place(){for(const x of document.querySelectorAll('.t')){const b=x.getBoundingClientRect();if(b.height&&b.bottom>130)return[x.closest('.sec').dataset.k,x.dataset.i,b.top]}return null}
