@@ -70,7 +70,7 @@ function change(n){const f=facts(n),{d,m,w}=f,K=[],N=[],L=[],sh=w===6,add=(k,nam
  if(f.fast)L.push(f.av9?'״נחם״ ו״עננו״ בעמידה, וקינות':'״עננו״ בעמידה, וסליחות');
  if(f.chanuka||f.hms)L.push('הלל שלם');else if(f.rc||f.hmp)L.push('חצי הלל');if(f.hr)L.push('סדר הושענות');
  if(f.purim&&!sh)L.push('מגילת אסתר, בערב ובבוקר');if(!sh&&(f.rc||f.hm||f.chanuka||f.purim||f.fast))L.push('קריאת התורה');if(f.rc||f.hm)L.push(sh&&f.rc?'מוסף של שבת וראש חודש, ״אתה יצרת״':'מוסף');if(is(0,9))L.push('במנחה: וידוי בסוף העמידה');
- if(f.av9)L.push(`הצום: מאתמול בשקיעה, ${clock.format(times(n-1).set)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);else if(f.fast)L.push(`הצום: מעלות השחר, ${clock.format(times(n).alot)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);
+ if(f.av9)L.push(`הצום לפי ${U.city}: מאתמול בשקיעה, ${clock.format(times(n-1).set)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);else if(f.fast)L.push(`הצום לפי ${U.city}: מעלות השחר, ${clock.format(times(n).alot)}, עד צאת הכוכבים, ${clock.format(times(n).tzet)}`);
  if(is(7,16)){add('tal','');L.push('מעכשיו: ״ברכנו״ במקום ״ברך עלינו״','ממשיכים ״מוריד הטל״')}
  if(is(0,23)){add('rain','אחרי החג');L.push('ממשיכים ״משיב הרוח ומוריד הגשם״')}
  if(is(1,7)&&!sh||is(1,8)&&w===0){add('matar','שאלת גשמים');L.push('מעכשיו: ״ברך עלינו״ במקום ״ברכנו״, בעמידה של חול')}
