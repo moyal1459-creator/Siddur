@@ -4,15 +4,23 @@
 :root{--bg:#eee1c6;--card:#f5ebd5;--ink:#14100a;--soft:#5b4f3b;--line:#d3c19b;--gold:#7a5814;--fill:#e4d3af;--head:#101a2e;--headink:#f3dfae;--mark:#f3c85e;--fs:25px;--read:Frank;color-scheme:light}
 :root[data-theme=dark]{--bg:#080706;--card:#14110d;--ink:#e2d0a8;--soft:#a3947a;--line:#352d20;--gold:#cfa758;--fill:#221c13;--head:#0f0d0a;--headink:#e2c98f;--mark:#5c4611;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{scroll-padding-top:120px;-webkit-text-size-adjust:100%}
+html{scroll-padding-top:163px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Frank,'Frank Ruhl Libre',David,serif}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}
 em{font-style:normal}
-#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));background:var(--head);color:var(--headink);border-bottom:2px solid #b78a35}
+/* "shiviti" line above everything: as tall as one line of prayer (43px) */
+#shiv{position:sticky;top:0;z-index:6;height:calc(43px + env(safe-area-inset-top));padding:calc(3px + env(safe-area-inset-top)) 6px 0;overflow:hidden;background:radial-gradient(60% 130% at 50% 40%,#24365f 0,#15213c 55%,var(--head) 100%);line-height:1;direction:rtl}
+:root[data-theme=dark] #shiv{background:radial-gradient(60% 130% at 50% 40%,#2b2213 0,#17130c 55%,var(--head) 100%)}
+#shiv::after{content:"";position:absolute;inset:auto 14px 0;height:1px;background:linear-gradient(90deg,transparent,#b78a35 30%,#f3dfae 50%,#b78a35 70%,transparent);opacity:.7}
+#shiv .defs{position:absolute}#shiv svg{display:block;overflow:visible;flex:none}
+#shiv .ln{display:flex;justify-content:center;align-items:baseline;gap:8px;height:24px;font:400 17px/1 Frank;white-space:nowrap}#shiv .ln span{background:linear-gradient(#fff0c4 15%,#e3b95c 75%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 2px 5px;margin-bottom:-5px}
+#shiv .shem{height:23px;width:auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}#shiv .in{fill:#f0c566}
+#shiv .sub{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}#shiv .shi{height:8px;width:auto;fill:#dcb056}#shiv .orn{width:82px;height:8px;fill:#d9ab4c;stroke:#d9ab4c}#shiv .orn.l{transform:scaleX(-1)}
+#bar{position:sticky;top:calc(43px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;gap:4px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));background:var(--head);color:var(--headink);border-bottom:2px solid #b78a35}
 #title{flex:1;min-width:0;margin:0;font-size:21px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:10px;font-weight:700;font-size:19px}.ic svg{width:24px;height:24px}
-#chips{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:4;display:flex;gap:7px;overflow-x:auto;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+#chips{position:sticky;top:calc(101px + env(safe-area-inset-top));z-index:4;display:flex;gap:7px;overflow-x:auto;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
 #chips button{flex:none;min-height:38px;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:16px}#chips button.on{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:700}
 #main{outline:none;max-width:780px;margin:0 auto;padding:8px 20px calc(96px + env(safe-area-inset-bottom))}
 /* the prayers */

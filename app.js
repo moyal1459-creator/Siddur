@@ -220,7 +220,7 @@ function prayer(n,at){const same=cur===n&&$('main').dataset.p===String(n)&&$('ma
  clearFound();const y=store.get('pos',{})[name];scrollTo(0,0);if(y)document.fonts.ready.then(()=>{const p=m.querySelector(`.sec[data-k="${y[0]}"] [data-i="${y[1]}"]`);if(p&&cur===n)p.scrollIntoView()});track()}
 
 /* where the reader stands: remembered for each prayer, and shown in the section row */
-let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?70:125;let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=top+30)s=x;else break}
+let tick=0;function track(){if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(cur<0)return;const top=$('chips').hidden?113:168;let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=top+30)s=x;else break}
  if(!s)s=document.querySelector('.sec');if(!s)return;const k=s.dataset.k;document.querySelectorAll('#chips button').forEach(b=>{const on=b.dataset.k===k;if(on&&!b.classList.contains('on'))$('chips').scrollTo({left:b.offsetLeft-$('chips').clientWidth/2+b.offsetWidth/2,behavior:'smooth'});b.classList.toggle('on',on)});
  if(!track.t)track.t=setTimeout(keepPlace,400)})}
 function keepPlace(){track.t=0;if(cur<0||!P[cur])return;const k=place(),y=store.get('pos',{}),n=P[cur][0];if(scrollY<60||!k)delete y[n];else y[n]=[+k[0],+k[1]];store.set('pos',y);if(!P[cur][3]||P[cur][3]==='tor')store.set('lastp',n)}
@@ -307,10 +307,10 @@ addEventListener('touchstart',e=>{held=!e.target.closest('#roll')},{passive:true
 
 /* ---------- the arrow at the side: a tap goes to the start of the section, a drag runs through the whole prayer ---------- */
 const DR={on:false,y0:0,at:0,moved:false,f:0};
-const dragTop=()=>$('chips').hidden?78:136,dragLen=()=>Math.max(60,innerHeight-dragTop()-170),pageLen=()=>document.documentElement.scrollHeight-innerHeight;
+const dragTop=()=>$('chips').hidden?121:179,dragLen=()=>Math.max(60,innerHeight-dragTop()-170),pageLen=()=>document.documentElement.scrollHeight-innerHeight;
 function dragPlace(){DR.f=0;const h=$('roll').hidden||pageLen()<innerHeight*.6;$('drag').hidden=h;if(h||DR.on)return;$('drag').style.transform=`translateY(${dragTop()+dragLen()*Math.min(1,Math.max(0,scrollY/pageLen()))}px)`}
 const dragSoon=()=>{if(!DR.f)DR.f=requestAnimationFrame(dragPlace)};addEventListener('scroll',dragSoon,{passive:true});addEventListener('resize',dragSoon);
-const headLine=()=>$('chips').hidden?70:125,secNow=()=>{let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=headLine()+30)s=x;else break}return s};
+const headLine=()=>$('chips').hidden?113:168,secNow=()=>{let s=null;for(const x of document.querySelectorAll('.sec')){if(!x.offsetHeight)continue;if(x.getBoundingClientRect().top<=headLine()+30)s=x;else break}return s};
 function toStart(){const s=secNow();if(!s)return scrollTo(0,0);const L=[...document.querySelectorAll('.sec')],i=L.indexOf(s),top=x=>x.getBoundingClientRect().top+scrollY-headLine();/* already at the start: one section back */
  if(scrollY-top(s)>40)scrollTo(0,top(s));else if(i>0)scrollTo(0,top(L[i-1]));else scrollTo(0,0)}
 $('up').addEventListener('pointerdown',e=>{if(e.button)return;rollStop();DR.on=true;DR.moved=false;DR.y0=e.clientY;DR.at=$('drag').getBoundingClientRect().top;$('up').setPointerCapture(e.pointerId);e.preventDefault()});
